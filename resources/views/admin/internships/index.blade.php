@@ -180,8 +180,10 @@
                                             <strong>Nota:</strong>
                                             @if ($internship->evaluation_grade !== null)
                                                 <span>
-                                                    {{ number_format((float) $internship->evaluation_grade, 1, ',', '.') }}@if ($internship->internship_type_weight)/{{ number_format((float) $internship->internship_type_weight, 1, ',', '.') }}@endif
+                                                    {{ number_format((float) $internship->evaluation_grade, 1, ',', '.') }}@if ($internship->internship_type_weight !== null)/{{ number_format((float) $internship->internship_type_weight, 1, ',', '.') }}@endif
                                                 </span>
+                                            @elseif ((int) $internship->internship_type_weight === 0 && $internship->internship_type_weight !== null)
+                                                <span class="text-muted">Dispensada (peso 0)</span>
                                             @else
                                                 <span class="text-muted">Pendente</span>
                                             @endif

@@ -56,6 +56,7 @@ class StoreCompanyRequest extends FormRequest
             // Endereço (Obrigatórios)
             'address_street' => ['required', 'string', 'max:255'],
             'address_number' => ['required', 'string', 'max:50'],
+            'address_complement' => ['nullable', 'string', 'max:255'],
             'address_neighborhood' => ['required', 'string', 'max:255'],
             'address_city' => ['required', 'string', 'max:255'],
             'address_state' => ['required', Rule::in(['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'])],

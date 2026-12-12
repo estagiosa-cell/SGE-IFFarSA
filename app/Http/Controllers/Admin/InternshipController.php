@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Course;
 use App\Models\Internship;
 use App\Models\InternshipPause;
+use App\Models\InternshipType;
 use App\Models\User;
 use App\Utils\InternshipEndDate;
 use Carbon\Carbon;
@@ -194,6 +195,7 @@ class InternshipController extends Controller
                 'field_of_activity',
                 'address_street',
                 'address_number',
+                'address_complement',
                 'address_neighborhood',
                 'address_city',
                 'address_state',
@@ -299,13 +301,18 @@ class InternshipController extends Controller
                 6 => (int) $internship->hours_saturday,
             ];
 
+            $safetyMarginDays = (int) (InternshipType::where('course_id', $internship->course_id)
+                ->where('name', $internship->internship_type_name)
+                ->value('safety_margin_days') ?? 7);
+
             $startDate = Carbon::parse($request->calc_start_date);
             $calculationResult = InternshipEndDate::calculateInternshipEndDateWithLog(
                 $startDate,
                 $weeklyHours,
                 (int) $request->remaining_hours,
                 $internship->pauses,
-                (bool) $internship->has_workload_exception
+                (bool) $internship->has_workload_exception,
+                $safetyMarginDays
             );
 
             $newEndDate = $calculationResult['end_date'];

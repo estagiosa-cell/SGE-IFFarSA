@@ -62,11 +62,14 @@
                             {{-- Seção de Endereço --}}
                             <h5 class="mb-3 pt-3 border-bottom pb-2">Endereço</h5>
                             <div class="row m-0">
-                                <div class="col-md-8 mb-3">
+                                <div class="col-md-6 mb-3">
                                     <x-form.input name="address_street" label="Rua *" placeholder="Ex: Rua Principal" required feedback="O campo rua é obrigatório." />
                                 </div>
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-2 mb-3">
                                     <x-form.input name="address_number" label="Número *" placeholder="Ex: 123" required feedback="O campo número é obrigatório." />
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <x-form.input name="address_complement" label="Complemento" placeholder="Ex: Sala 201, Bloco B" />
                                 </div>
                             </div>
                             <div class="row m-0">

@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\InternshipStatus;
+use App\Models\Internship;
+use Carbon\Carbon;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +51,7 @@ class UpdateInternshipRequest extends FormRequest
             // Endereço do Aluno
             'student_address_street' => 'required|string|max:255',
             'student_address_number' => 'required|string|max:20',
+            'student_address_complement' => 'nullable|string|max:255',
             'student_address_neighborhood' => 'required|string|max:100',
             'student_address_city' => 'required|string|max:100',
             'student_address_state' => 'required|string|size:2',
@@ -72,6 +75,7 @@ class UpdateInternshipRequest extends FormRequest
             // Endereço da Empresa
             'company_address_street' => 'nullable|string|max:255',
             'company_address_number' => 'nullable|string|max:20',
+            'company_address_complement' => 'nullable|string|max:255',
             'company_address_neighborhood' => 'nullable|string|max:100',
             'company_address_city' => 'nullable|string|max:100',
             'company_address_state' => 'nullable|string|size:2',
@@ -91,9 +95,9 @@ class UpdateInternshipRequest extends FormRequest
             // Dados do Estágio
             'internship_type_name' => 'required|string|max:100',
             'internship_sector' => 'nullable|string|max:100',
-            'internship_type_weight' => 'nullable|integer|min:1|max:10',
-            'report_weight' => 'nullable|integer|min:1|max:10',
-            'presentation_weight' => 'nullable|integer|min:1|max:10',
+            'internship_type_weight' => 'nullable|integer|min:0|max:10',
+            'report_weight' => 'nullable|integer|min:0|max:10',
+            'presentation_weight' => 'nullable|integer|min:0|max:10',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after:start_date',
             'required_hours' => 'required|integer|min:1',
@@ -190,20 +194,45 @@ class UpdateInternshipRequest extends FormRequest
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
-            $weights = [
-                $this->input('internship_type_weight'),
-                $this->input('report_weight'),
-                $this->input('presentation_weight'),
-            ];
+        return [
+            function (Validator $validator): void {
+                $weights = [
+                    $this->input('internship_type_weight'),
+                    $this->input('report_weight'),
+                    $this->input('presentation_weight'),
+                ];
 
-            if (in_array(null, $weights, true) || in_array('', $weights, true)) {
-                return;
-            }
+                if (in_array(null, $weights, true) || in_array('', $weights, true)) {
+                    return;
+                }
 
-            if (array_sum(array_map('floatval', $weights)) !== 10.0) {
-                $validator->errors()->add('internship_type_weight', 'A soma dos pesos da concedente, do relatório e da apresentação deve ser 10.');
-            }
-        }];
+                if (array_sum(array_map('floatval', $weights)) !== 10.0) {
+                    $validator->errors()->add('internship_type_weight', 'A soma dos pesos da concedente, do relatório e da apresentação deve ser 10.');
+                }
+            },
+            function (Validator $validator): void {
+                $birthDateInput = $this->input('student_birth_date');
+                $startDateInput = $this->input('start_date');
+
+                if (empty($birthDateInput) || empty($startDateInput)) {
+                    return;
+                }
+
+                try {
+                    $birthDate = Carbon::parse($birthDateInput)->startOfDay();
+                    $startDate = Carbon::parse($startDateInput)->startOfDay();
+                } catch (\Throwable) {
+                    return;
+                }
+
+                if (! Internship::meetsMinimumAgeAtStart($birthDate, $startDate)) {
+                    $minimumStartDate = Internship::minimumStartDateForBirthDate($birthDate);
+                    $validator->errors()->add(
+                        'start_date',
+                        "O estudante deve ter pelo menos 16 anos na data de início do estágio. Início permitido a partir de {$minimumStartDate->format('d/m/Y')}."
+                    );
+                }
+            },
+        ];
     }
 }

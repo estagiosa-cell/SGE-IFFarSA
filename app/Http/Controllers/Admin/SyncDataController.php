@@ -282,6 +282,7 @@ class SyncDataController extends Controller
             $emailConcedente = null;
             $enderecoRuaConcedente = null;
             $enderecoNumeroConcedente = null;
+            $enderecoComplementoConcedente = null;
             $enderecoBairroConcedente = null;
             $cidadeConcedente = null;
             $ufConcedente = null;
@@ -302,6 +303,7 @@ class SyncDataController extends Controller
                 $emailConcedente = $parteConcedente->email;
                 $enderecoRuaConcedente = $parteConcedente->address_street;
                 $enderecoNumeroConcedente = $parteConcedente->address_number;
+                $enderecoComplementoConcedente = $parteConcedente->address_complement;
                 $enderecoBairroConcedente = $parteConcedente->address_neighborhood;
                 $cidadeConcedente = $parteConcedente->address_city;
                 $ufConcedente = $parteConcedente->address_state;
@@ -361,6 +363,28 @@ class SyncDataController extends Controller
                 }
             }
 
+            if ($dataNascimento && $dataInicioEstagio) {
+                $minimumStartDate = Internship::minimumStartDateForBirthDate($dataNascimento);
+
+                if (! Internship::meetsMinimumAgeAtStart($dataNascimento, $dataInicioEstagio)) {
+                    $rowErrors[] = [
+                        'line' => $rowNumber,
+                        'student' => $nomeCompletoEstagiario ?: 'Desconhecido',
+                        'reason' => "Estudante terá menos de 16 anos na data de início do estágio ({$dataInicioEstagio->format('d/m/Y')}). Início permitido a partir de {$minimumStartDate->format('d/m/Y')}.",
+                    ];
+
+                    continue;
+                }
+
+                if ($minimumStartDate->gt(Carbon::today())) {
+                    $rowWarnings[] = [
+                        'line' => $rowNumber,
+                        'student' => $nomeCompletoEstagiario ?: 'Desconhecido',
+                        'message' => "Estudante ainda tem menos de 16 anos hoje, mas completará 16 anos em {$minimumStartDate->format('d/m/Y')} antes do início do estágio.",
+                    ];
+                }
+            }
+
             // Valida e calcula a carga horária semanal.
             $weeklyHours = [
                 (int) ($horasDomingo ?? 0),
@@ -393,7 +417,8 @@ class SyncDataController extends Controller
                     $dataFimEstagio = InternshipEndDate::calculateInternshipEndDate(
                         $dataInicioEstagio,
                         $weeklyHours,
-                        $requiredHours
+                        $requiredHours,
+                        safetyMarginDays: (int) ($internshipType->safety_margin_days ?? 7)
                     );
                 } catch (\Exception $e) {
                     $rowErrors[] = ['line' => $rowNumber, 'student' => $nomeCompletoEstagiario ?: 'Desconhecido', 'reason' => 'Erro ao calcular data de fim do estágio: '.$e->getMessage()];
@@ -484,6 +509,7 @@ class SyncDataController extends Controller
                     'company_email' => $emailConcedente,
                     'company_address_street' => $enderecoRuaConcedente,
                     'company_address_number' => $enderecoNumeroConcedente,
+                    'company_address_complement' => $enderecoComplementoConcedente,
                     'company_address_neighborhood' => $enderecoBairroConcedente,
                     'company_address_city' => $cidadeConcedente,
                     'company_address_state' => $ufConcedente,

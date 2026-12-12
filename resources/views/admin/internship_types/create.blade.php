@@ -18,7 +18,7 @@
 
                     <div class="row m-0">
                         {{-- Nome do Tipo de Estágio --}}
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-4 mb-3">
                             <div class="form-floating">
                                 <input type="text" class="form-control @error('name') is-invalid @enderror"
                                     id="name" name="name" value="{{ old('name') }}" placeholder="Ex: Obrigatório"
@@ -44,6 +44,22 @@
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @else
                                     <div class="invalid-feedback">Informe a Carga Horária.</div>
+                                @enderror
+                            </div>
+                        </div>
+
+                        {{-- Margem de Segurança --}}
+                        <div class="col-md-2 mb-3">
+                            <div class="form-floating">
+                                <input type="number" min="0" max="365"
+                                    class="form-control @error('safety_margin_days') is-invalid @enderror" id="safety_margin_days"
+                                    name="safety_margin_days" value="{{ old('safety_margin_days', '7') }}" placeholder="Ex: 7"
+                                    required>
+                                <label for="safety_margin_days"><i class="bi bi-calendar-plus me-2"></i>Dias extras *</label>
+                                @error('safety_margin_days')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @else
+                                    <div class="invalid-feedback">Informe os dias extras (margem de segurança).</div>
                                 @enderror
                             </div>
                         </div>
@@ -75,7 +91,7 @@
                     <div class="row m-0">
                         <div class="col-md-4 mb-3">
                             <div class="form-floating">
-                                <input type="number" min="1" max="10"
+                                <input type="number" min="0" max="10"
                                     class="form-control @error('weight') is-invalid @enderror" id="weight" name="weight"
                                     value="{{ old('weight', '6') }}" placeholder="Ex: 6" required>
                                 <label for="weight"><i class="bi bi-percent me-2"></i>Concedente *</label>
@@ -88,7 +104,7 @@
                         </div>
                         <div class="col-md-4 mb-3">
                             <div class="form-floating">
-                                <input type="number" min="1" max="10"
+                                <input type="number" min="0" max="10"
                                     class="form-control @error('report_weight') is-invalid @enderror" id="report_weight"
                                     name="report_weight" value="{{ old('report_weight', '2') }}" placeholder="Ex: 2" required>
                                 <label for="report_weight"><i class="bi bi-file-earmark-text me-2"></i>Relatório *</label>
@@ -101,7 +117,7 @@
                         </div>
                         <div class="col-md-4 mb-3">
                             <div class="form-floating">
-                                <input type="number" min="1" max="10"
+                                <input type="number" min="0" max="10"
                                     class="form-control @error('presentation_weight') is-invalid @enderror" id="presentation_weight"
                                     name="presentation_weight" value="{{ old('presentation_weight', '2') }}" placeholder="Ex: 2" required>
                                 <label for="presentation_weight"><i class="bi bi-easel me-2"></i>Apresentação *</label>

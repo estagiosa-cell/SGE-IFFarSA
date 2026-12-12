@@ -201,7 +201,7 @@
                                             <i class="bi bi-award-fill me-1 text-warning"></i>
                                             @if (auth()->user()->can('updateAdvisorGrades', $internship))
                                                 <strong>Concedente:</strong>
-                                                <span>{{ $internship->evaluation_grade !== null ? number_format((float) $internship->evaluation_grade, 1, ',', '.') : 'Pendente' }}/{{ number_format((float) $internship->internship_type_weight, 1, ',', '.') }}</span>
+                                                <span>{{ $internship->evaluation_grade !== null ? number_format((float) $internship->evaluation_grade, 1, ',', '.') : ((int) $internship->internship_type_weight === 0 && $internship->internship_type_weight !== null ? 'Dispensado' : 'Pendente') }}/{{ number_format((float) $internship->internship_type_weight, 1, ',', '.') }}</span>
                                             @else
                                                 <strong>Nota consolidada:</strong>
                                                 <span>{{ $internship->consolidated_grade !== null ? number_format((float) $internship->consolidated_grade, 1, ',', '.') . '/10,0' : 'Pendente' }}</span>
@@ -211,12 +211,12 @@
                                             <div class="mb-1">
                                                 <i class="bi bi-file-earmark-text me-1"></i>
                                                 <strong>Relatório:</strong>
-                                                <span>{{ $internship->report_grade !== null ? number_format((float) $internship->report_grade, 1, ',', '.') : 'Pendente' }}/{{ $internship->report_weight !== null ? number_format((float) $internship->report_weight, 1, ',', '.') : 'N/D' }}</span>
+                                                <span>{{ $internship->report_grade !== null ? number_format((float) $internship->report_grade, 1, ',', '.') : ((int) $internship->report_weight === 0 && $internship->report_weight !== null ? 'Dispensado' : 'Pendente') }}/{{ $internship->report_weight !== null ? number_format((float) $internship->report_weight, 1, ',', '.') : 'N/D' }}</span>
                                             </div>
                                             <div class="mb-1">
                                                 <i class="bi bi-easel me-1"></i>
                                                 <strong>Apresentação:</strong>
-                                                <span>{{ $internship->presentation_grade !== null ? number_format((float) $internship->presentation_grade, 1, ',', '.') : 'Pendente' }}/{{ $internship->presentation_weight !== null ? number_format((float) $internship->presentation_weight, 1, ',', '.') : 'N/D' }}</span>
+                                                <span>{{ $internship->presentation_grade !== null ? number_format((float) $internship->presentation_grade, 1, ',', '.') : ((int) $internship->presentation_weight === 0 && $internship->presentation_weight !== null ? 'Dispensado' : 'Pendente') }}/{{ $internship->presentation_weight !== null ? number_format((float) $internship->presentation_weight, 1, ',', '.') : 'N/D' }}</span>
                                             </div>
                                             <div class="mb-1">
                                                 <i class="bi bi-calculator me-1"></i>

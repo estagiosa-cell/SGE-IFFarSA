@@ -265,15 +265,15 @@
                                 </div>
                                 <div class="col-lg-3 col-md-6">
                                     <x-form.input type="number" name="report_grade"
-                                        value="{{ $internship->report_grade !== null ? number_format((float) $internship->report_grade, 1, '.', '') : '' }}"
+                                        value="{{ $internship->report_weight === 0 ? '0.0' : ($internship->report_grade !== null ? number_format((float) $internship->report_grade, 1, '.', '') : '') }}"
                                         label="Nota do Relatório" placeholder="0,0" min="0" max="{{ $internship->report_weight }}"
-                                        step="0.1" icon="bi-file-earmark-text" :decimals="1" />
+                                        step="0.1" icon="bi-file-earmark-text" :decimals="1" :disabled="$internship->report_weight === 0" />
                                 </div>
                                 <div class="col-lg-3 col-md-6">
                                     <x-form.input type="number" name="presentation_grade"
-                                        value="{{ $internship->presentation_grade !== null ? number_format((float) $internship->presentation_grade, 1, '.', '') : '' }}"
+                                        value="{{ $internship->presentation_weight === 0 ? '0.0' : ($internship->presentation_grade !== null ? number_format((float) $internship->presentation_grade, 1, '.', '') : '') }}"
                                         label="Nota da Apresentação" placeholder="0,0" min="0" max="{{ $internship->presentation_weight }}"
-                                        step="0.1" icon="bi-easel" :decimals="1" />
+                                        step="0.1" icon="bi-easel" :decimals="1" :disabled="$internship->presentation_weight === 0" />
                                 </div>
                                 <div class="col-lg-3 col-md-6">
                                     <div class="form-floating">
@@ -285,7 +285,7 @@
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center mt-3">
-                                <small class="text-muted">Relatório: até {{ $internship->report_weight }} ponto(s). Apresentação: até {{ $internship->presentation_weight }} ponto(s).</small>
+                                <small class="text-muted">Relatório: {{ $internship->report_weight === 0 ? 'dispensado (peso 0)' : 'até '.$internship->report_weight.' ponto(s)' }}. Apresentação: {{ $internship->presentation_weight === 0 ? 'dispensada (peso 0)' : 'até '.$internship->presentation_weight.' ponto(s)' }}.</small>
                                 <button type="submit" class="btn btn-primary">
                                     <i class="bi bi-check-circle me-2"></i>Salvar Notas
                                 </button>

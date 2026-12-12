@@ -160,6 +160,12 @@ class InternshipViewController extends Controller
     public function updateAdvisorGrades(UpdateAdvisorGradesRequest $request, Internship $internship): RedirectResponse
     {
         $data = $request->validated();
+        if ($internship->report_weight === 0) {
+            $data['report_grade'] = 0.0;
+        }
+        if ($internship->presentation_weight === 0) {
+            $data['presentation_grade'] = 0.0;
+        }
         $data['consolidated_grade'] = $internship->calculateConsolidatedGrade($data);
 
         $internship->update($data);

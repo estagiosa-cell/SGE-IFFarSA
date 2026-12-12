@@ -103,6 +103,7 @@
                             <div class="col-md-3 fw-bold text-dark">{{ $type->name }}</div>
                             <div class="col-md-2 small text-muted">
                                 <strong>Carga horária:</strong> {{ $type->required_hours }}h
+                                <div><strong>Dias extras:</strong> {{ $type->safety_margin_days ?? 7 }}d</div>
                             </div>
                             <div class="col-md-2 small text-muted">
                                 <strong>Peso:</strong> {{ $type->weight }}

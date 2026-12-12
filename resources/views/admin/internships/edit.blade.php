@@ -222,11 +222,14 @@
                     {{-- Endereço do Aluno --}}
                     <h6 class="mb-3 mt-4 border-bottom pb-2">Endereço</h6>
                     <div class="row m-0">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-6 mb-3">
                             <x-form.input name="student_address_street" value="{{ $internship->student_address_street }}" label="Rua *" placeholder="Rua" required />
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-2 mb-3">
                             <x-form.input name="student_address_number" value="{{ $internship->student_address_number }}" label="Número *" placeholder="Número" required />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <x-form.input name="student_address_complement" value="{{ $internship->student_address_complement }}" label="Complemento" placeholder="Ex: Apto 201, Casa B" />
                         </div>
                     </div>
                     <div class="row m-0">
@@ -340,11 +343,14 @@
                     {{-- Endereço da Empresa --}}
                     <h6 class="mb-3 mt-4 border-bottom pb-2">Endereço</h6>
                     <div class="row m-0">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-6 mb-3">
                             <x-form.input name="company_address_street" value="{{ $internship->company_address_street }}" label="Rua" placeholder="Rua" />
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-2 mb-3">
                             <x-form.input name="company_address_number" value="{{ $internship->company_address_number }}" label="Número" placeholder="Número" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <x-form.input name="company_address_complement" value="{{ $internship->company_address_complement }}" label="Complemento" placeholder="Ex: Sala 201, Bloco B" />
                         </div>
                     </div>
                     <div class="row m-0">
@@ -419,13 +425,13 @@
                             <x-form.input name="internship_type_name" value="{{ $internship->internship_type_name }}" label="Tipo de Estágio *" placeholder="Tipo de estágio" required />
                         </div>
                         <div class="col-md-2 mb-3">
-                            <x-form.input type="number" name="internship_type_weight" value="{{ $internship->internship_type_weight }}" label="Peso da Concedente" min="1" max="10" step="1" />
+                            <x-form.input type="number" name="internship_type_weight" value="{{ $internship->internship_type_weight }}" label="Peso da Concedente" min="0" max="10" step="1" />
                         </div>
                         <div class="col-md-2 mb-3">
-                            <x-form.input type="number" name="report_weight" value="{{ $internship->report_weight }}" label="Peso do Relatório" min="1" max="10" step="1" />
+                            <x-form.input type="number" name="report_weight" value="{{ $internship->report_weight }}" label="Peso do Relatório" min="0" max="10" step="1" />
                         </div>
                         <div class="col-md-2 mb-3">
-                            <x-form.input type="number" name="presentation_weight" value="{{ $internship->presentation_weight }}" label="Peso da Apresentação" min="1" max="10" step="1" />
+                            <x-form.input type="number" name="presentation_weight" value="{{ $internship->presentation_weight }}" label="Peso da Apresentação" min="0" max="10" step="1" />
                         </div>
                         <div class="col-md-2 mb-3">
                             <x-form.input name="internship_sector" value="{{ $internship->internship_sector }}" label="Setor" placeholder="Setor" />
@@ -908,7 +914,8 @@
                     setVal('field_of_activity', selectedCompany.field_of_activity);
                     setVal('company_address_street', selectedCompany.address_street);
                     setVal('company_address_number', selectedCompany.address_number);
-                                            setVal('company_address_neighborhood', selectedCompany.address_neighborhood);
+                    setVal('company_address_complement', selectedCompany.address_complement);
+                    setVal('company_address_neighborhood', selectedCompany.address_neighborhood);
                     setVal('company_address_city', selectedCompany.address_city);
                     setVal('company_address_state', selectedCompany.address_state);
                     setVal('company_address_zip', selectedCompany.address_zip);
