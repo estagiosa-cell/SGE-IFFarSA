@@ -63,58 +63,6 @@
             </div>
         </div>
 
-        {{-- Histórico de Alterações --}}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-primary fw-bold">
-                    <i class="bi bi-clock-history me-2"></i>Histórico de Alterações
-                </h5>
-                <span class="badge bg-secondary">{{ $activities->count() }} Registros</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
-                    @forelse($activities as $activity)
-                        <div class="list-group-item py-3">
-                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                <div class="d-flex align-items-center gap-2">
-                                    @if($activity->description === 'Documento gerado')
-                                        <i class="bi bi-file-earmark-text text-info me-1"></i>
-                                    @elseif($activity->description === 'Estágio cancelado com motivo' || $activity->description === 'deleted')
-                                        <i class="bi bi-x-circle text-danger me-1"></i>
-                                    @elseif($activity->description === 'created')
-                                        <i class="bi bi-plus-circle text-success me-1"></i>
-                                    @else
-                                        <i class="bi bi-pencil-square text-primary me-1"></i>
-                                    @endif
-                                    <h6 class="mb-0 fw-bold text-dark">{{ ucfirst($activity->description) }}</h6>
-                                </div>
-                                <small class="text-muted" title="{{ $activity->created_at->format('d/m/Y H:i') }}">
-                                    <i class="bi bi-clock me-1"></i>{{ $activity->created_at->diffForHumans() }}
-                                </small>
-                            </div>
-                            <div class="ps-4 ms-2 small text-muted">
-                                <span class="fw-semibold">Por:</span> {{ $activity->causer ? $activity->causer->name : 'Sistema' }}
-                                @if($activity->properties->isNotEmpty())
-                                    <div class="bg-light p-2 rounded border mt-2">
-                                        @foreach($activity->properties as $key => $value)
-                                            <div class="text-truncate">
-                                                <strong>{{ $key }}:</strong> 
-                                                {{ is_array($value) ? json_encode($value) : $value }}
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    @empty
-                        <div class="list-group-item text-center text-muted py-4">
-                            <i class="bi bi-info-circle me-1"></i> Nenhum histórico registrado para este estágio.
-                        </div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-
         <form action="{{ route('admin.internships.update', $internship->id) }}" method="POST" class="needs-validation"
             novalidate>
             @csrf
@@ -774,6 +722,58 @@
                 </div>
             </div>
         </form>
+
+        {{-- Histórico de Alterações --}}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-primary fw-bold">
+                    <i class="bi bi-clock-history me-2"></i>Histórico de Alterações
+                </h5>
+                <span class="badge bg-secondary">{{ $activities->count() }} Registros</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                    @forelse($activities as $activity)
+                        <div class="list-group-item py-3">
+                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                <div class="d-flex align-items-center gap-2">
+                                    @if($activity->description === 'Documento gerado')
+                                        <i class="bi bi-file-earmark-text text-info me-1"></i>
+                                    @elseif($activity->description === 'Estágio cancelado com motivo' || $activity->description === 'deleted')
+                                        <i class="bi bi-x-circle text-danger me-1"></i>
+                                    @elseif($activity->description === 'created')
+                                        <i class="bi bi-plus-circle text-success me-1"></i>
+                                    @else
+                                        <i class="bi bi-pencil-square text-primary me-1"></i>
+                                    @endif
+                                    <h6 class="mb-0 fw-bold text-dark">{{ ucfirst($activity->description) }}</h6>
+                                </div>
+                                <small class="text-muted" title="{{ $activity->created_at->format('d/m/Y H:i') }}">
+                                    <i class="bi bi-clock me-1"></i>{{ $activity->created_at->diffForHumans() }}
+                                </small>
+                            </div>
+                            <div class="ps-4 ms-2 small text-muted">
+                                <span class="fw-semibold">Por:</span> {{ $activity->causer ? $activity->causer->name : 'Sistema' }}
+                                @if($activity->properties->isNotEmpty())
+                                    <div class="bg-light p-2 rounded border mt-2">
+                                        @foreach($activity->properties as $key => $value)
+                                            <div class="text-truncate">
+                                                <strong>{{ $key }}:</strong> 
+                                                {{ is_array($value) ? json_encode($value) : $value }}
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <div class="list-group-item text-center text-muted py-4">
+                            <i class="bi bi-info-circle me-1"></i> Nenhum histórico registrado para este estágio.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
 
 
 
