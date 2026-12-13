@@ -41,6 +41,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['can:is-admin'])->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('admin.dashboard');
         Route::get('/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
+        Route::post('/reports/cancellations/unify', [AdminReportController::class, 'unifyCancellationReasons'])->name('admin.reports.cancellations.unify');
 
         Route::get('/idform', GoogleFormQuestionIdController::class)->name('admin.form-ids');
 
