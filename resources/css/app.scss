@@ -457,7 +457,7 @@ main {
   border-radius: 0.5rem;
   font-size: 0.875rem;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.4;
   color: #4f4b45 !important;
   background-color: transparent !important;
   border: 1px solid transparent;
@@ -483,6 +483,8 @@ main {
   .sge-sidebar-label {
     flex: 1 1 auto;
     min-width: 0;
+    line-height: 1.4;
+    padding-block: 0.1rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
