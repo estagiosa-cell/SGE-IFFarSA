@@ -10,7 +10,9 @@ use App\Models\Company;
 use App\Models\Course;
 use App\Models\Internship;
 use App\Models\InternshipPause;
+use App\Models\InternshipType;
 use App\Models\User;
+use App\Services\InternshipReportService;
 use App\Utils\InternshipEndDate;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -74,7 +76,7 @@ class InternshipController extends Controller
         // Aplica a ordenação baseada no parâmetro order_by usando o scope do model
         $query->applyStandardOrdering($orderBy);
 
-        $internships = $query->search($search, ['student_name'])
+        $internships = $query->search($search, ['student_name'], ! $request->filled('order_by'))
             ->paginate(100)
             ->withQueryString();
 
@@ -124,7 +126,10 @@ class InternshipController extends Controller
         // Carrega o histórico de atividades deste estágio
         $activities = $internship->activities()->with('causer')->latest()->get();
 
-        return view('admin.internships.edit', compact('internship', 'statusOptions', 'advisors', 'activities'));
+        // Motivos de cancelamento já registrados para sugestão no combobox
+        $cancellationReasons = app(InternshipReportService::class)->getDistinctCancellationReasons();
+
+        return view('admin.internships.edit', compact('internship', 'statusOptions', 'advisors', 'activities', 'cancellationReasons'));
     }
 
     /**
@@ -194,6 +199,7 @@ class InternshipController extends Controller
                 'field_of_activity',
                 'address_street',
                 'address_number',
+                'address_complement',
                 'address_neighborhood',
                 'address_city',
                 'address_state',
@@ -237,11 +243,13 @@ class InternshipController extends Controller
     {
         $internship->update(['status' => InternshipStatus::CANCELLED]);
 
-        if ($request->validated('motivo_cancelamento')) {
+        $reason = trim((string) $request->validated('motivo_cancelamento'));
+
+        if ($reason !== '') {
             activity('internships')
                 ->performedOn($internship)
                 ->causedBy(auth()->user())
-                ->withProperties(['motivo' => $request->validated('motivo_cancelamento')])
+                ->withProperties(['motivo' => $reason])
                 ->log('Estágio cancelado com motivo');
         }
 
@@ -299,13 +307,18 @@ class InternshipController extends Controller
                 6 => (int) $internship->hours_saturday,
             ];
 
+            $safetyMarginDays = (int) (InternshipType::where('course_id', $internship->course_id)
+                ->where('name', $internship->internship_type_name)
+                ->value('safety_margin_days') ?? 7);
+
             $startDate = Carbon::parse($request->calc_start_date);
             $calculationResult = InternshipEndDate::calculateInternshipEndDateWithLog(
                 $startDate,
                 $weeklyHours,
                 (int) $request->remaining_hours,
                 $internship->pauses,
-                (bool) $internship->has_workload_exception
+                (bool) $internship->has_workload_exception,
+                $safetyMarginDays
             );
 
             $newEndDate = $calculationResult['end_date'];

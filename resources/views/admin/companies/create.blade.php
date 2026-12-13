@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Cadastrar Parte Concedente</h2>
             <x-ui.back-button url="{{ route('admin.companies.index') }}" />
         </div>
@@ -62,11 +62,14 @@
                             {{-- Seção de Endereço --}}
                             <h5 class="mb-3 pt-3 border-bottom pb-2">Endereço</h5>
                             <div class="row m-0">
-                                <div class="col-md-8 mb-3">
+                                <div class="col-md-6 mb-3">
                                     <x-form.input name="address_street" label="Rua *" placeholder="Ex: Rua Principal" required feedback="O campo rua é obrigatório." />
                                 </div>
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-2 mb-3">
                                     <x-form.input name="address_number" label="Número *" placeholder="Ex: 123" required feedback="O campo número é obrigatório." />
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <x-form.input name="address_complement" label="Complemento" placeholder="Ex: Sala 201, Bloco B" />
                                 </div>
                             </div>
                             <div class="row m-0">
@@ -79,7 +82,7 @@
                             </div>
                             <div class="row m-0">
                                 <div class="col-md-6 mb-3">
-                                    <x-form.select name="address_state" label="Estado *" required feedback="O campo estado é obrigatório.">
+                                    <x-form.select name="address_state" label="Estado *" searchable search-placeholder="Buscar estado…" required feedback="O campo estado é obrigatório.">
                                         <option value="" disabled selected>Selecione o estado</option>
                                         @foreach (['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as $state)
                                             <option value="{{ $state }}"

@@ -62,7 +62,7 @@ class InternshipViewController extends Controller
                 ->with(['course:id,name', 'advisor:id,name']);
             $query->applyStandardOrdering($orderBy);
 
-            $internships = $query->search($request->input('search'), ['student_name'])
+            $internships = $query->search($request->input('search'), ['student_name'], ! $request->filled('order_by'))
                 ->paginate(100)
                 ->withQueryString();
         } elseif ($user->can('is-coordenador')) {
@@ -70,7 +70,7 @@ class InternshipViewController extends Controller
             $courses = Course::where('coordinator_id', $user->id)
                 ->orWhere('secondary_coordinator_id', $user->id)
                 ->orderBy('name')
-                ->get();
+                ->get(['id', 'name']);
             $courseIds = $courses->pluck('id');
 
             $query = Internship::where(function ($q) use ($courseIds, $user) {
@@ -97,7 +97,7 @@ class InternshipViewController extends Controller
                 ->with(['course:id,name', 'advisor:id,name']);
             $query->applyStandardOrdering($orderBy);
 
-            $internships = $query->search($request->input('search'), ['student_name'])
+            $internships = $query->search($request->input('search'), ['student_name'], ! $request->filled('order_by'))
                 ->paginate(100)
                 ->withQueryString();
 
@@ -110,7 +110,7 @@ class InternshipViewController extends Controller
                 ->whereIn('role', ['orientador', 'coordenador'])
                 ->whereNull('deactivated_at')
                 ->orderBy('name')
-                ->get();
+                ->get(['id', 'name']);
         } else {
             // Se o usuário não for orientador nem coordenador, bloqueia o acesso.
             abort(403);
@@ -160,6 +160,12 @@ class InternshipViewController extends Controller
     public function updateAdvisorGrades(UpdateAdvisorGradesRequest $request, Internship $internship): RedirectResponse
     {
         $data = $request->validated();
+        if ($internship->report_weight === 0) {
+            $data['report_grade'] = 0.0;
+        }
+        if ($internship->presentation_weight === 0) {
+            $data['presentation_grade'] = 0.0;
+        }
         $data['consolidated_grade'] = $internship->calculateConsolidatedGrade($data);
 
         $internship->update($data);

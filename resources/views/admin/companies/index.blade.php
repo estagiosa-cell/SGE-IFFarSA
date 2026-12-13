@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Gerenciar Partes Concedentes</h2>
             <div class="d-flex gap-2">
                 <a href="{{ route('admin.companies.index', array_merge(request()->except('show_deleted'), ['show_deleted' => $showDeleted ? 0 : 1])) }}"
@@ -54,7 +54,12 @@
 
                             <div class="col-md-3 col-lg-3">
                                 <label for="address_city" class="form-label mb-0 small">Cidade</label>
-                                <input type="text" class="form-control form-control-sm" id="address_city" name="address_city" value="{{ $searchCity }}" placeholder="Cidade">
+                                <select class="form-select form-select-sm" id="address_city" name="address_city" data-searchable-select data-search-placeholder="Buscar cidade…">
+                                    <option value="">Todas as cidades</option>
+                                    @foreach($availableCities as $city)
+                                        <option value="{{ $city }}" {{ $searchCity == $city ? 'selected' : '' }}>{{ $city }}</option>
+                                    @endforeach
+                                </select>
                             </div>
 
                             <div class="col-md-2 col-lg-2">
@@ -169,7 +174,7 @@
                         </div>
                         <p class="text-muted small">No formato novo SGE, até 500 empresas serão baixadas em um único CSV. Acima de 500, o download será um ZIP com os CSVs separados automaticamente em até 500 empresas por arquivo. Os CSVs usam UTF-8 e ponto e vírgula e respeitam o filtro de cidade.</p>
                         <div class="form-floating mb-3">
-                            <select class="form-select" name="address_city" id="export_city" aria-label="Filtrar por Cidade">
+                            <select class="form-select" name="address_city" id="export_city" aria-label="Filtrar por Cidade" data-searchable-select data-search-placeholder="Buscar cidade…">
                                 <option value="">Todas as Cidades</option>
                                 @foreach($availableCities as $city)
                                     <option value="{{ $city }}" {{ request('address_city') == $city ? 'selected' : '' }}>{{ $city }}</option>

@@ -1,55 +1,67 @@
-{{-- Sidebar para telas grandes --}}
-<div class="d-none d-lg-flex bg-white flex-column vh-100 p-2 border-end position-sticky top-0">
-    <h5 class="m-2 d-flex align-items-center">
-        <img src="{{ Vite::asset('resources/images/favicon.svg') }}" alt="Logo IFFarSA" class="me-2" style="height: 24px; width: auto;">
-        SGE-IFFarSA
-    </h5>
-    <hr>
-    <div class="flex-grow-1 overflow-y-auto overflow-x-hidden">
-        <x-sidebar-nav />
-    </div>
-    <div class="mt-auto">
-        <hr>
-        <p class="text-muted d-block mb-2">
-            <i class="bi bi-person-circle me-1"></i>
-            {{ Auth::user()->name }}
-        </p>
-        <form action="{{ route('logout') }}" method="post">
-            @csrf
-            <button type="submit" class="btn btn-outline-danger w-100">
-                <i class="bi bi-box-arrow-right"></i>
-                Sair
-            </button>
-        </form>
-    </div>
-</div>
+@php
+    $user = Auth::user();
+    $userName = $user?->name ?? 'Usuário';
+    $userEmail = $user?->email ?? '';
+    $userRoleLabel = $user?->role instanceof \App\Enums\UserRole
+        ? $user->role->label()
+        : ($user?->role ? \App\Enums\UserRole::tryFrom((string) $user->role)?->label() : null);
+    $initials = collect(preg_split('/\s+/', trim($userName)))
+        ->filter()
+        ->take(2)
+        ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
 
-{{-- Offcanvas para telas pequenas --}}
-<div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarOffcanvas">
-    <div class="offcanvas-header">
-        <h5 class="offcanvas-title d-flex align-items-center" id="sidebarOffcanvasLabel">
-            <img src="{{ Vite::asset('resources/images/favicon.svg') }}" alt="Logo IFFarSA" class="me-2" style="height: 24px; width: auto;">
-            SGE-IFFarSA
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body d-flex flex-column">
-        <div class="flex-grow-1 overflow-y-auto overflow-x-hidden">
+<aside
+    class="sge-sidebar offcanvas-lg offcanvas-start border-end"
+    tabindex="-1"
+    id="sidebarOffcanvas"
+    aria-labelledby="sidebarOffcanvasLabel"
+>
+    <div class="sge-sidebar-inner d-flex flex-column w-100">
+        {{-- Cabeçalho / Marca --}}
+        <div class="sge-sidebar-header d-flex align-items-center justify-content-between gap-2">
+            <a href="{{ auth()->user()->can('is-admin') ? route('admin.dashboard') : (auth()->user()->can('is-direcao-ensino') ? route('teaching-director.index') : route('internship-view.index')) }}"
+                class="sge-sidebar-brand d-flex align-items-center gap-2 text-decoration-none min-w-0"
+                id="sidebarOffcanvasLabel">
+                <img src="{{ Vite::asset('resources/images/favicon.svg') }}" alt="Logo IFFarSA" class="sge-sidebar-logo">
+                <span class="fw-semibold text-truncate">SGE-IFFarSA</span>
+            </a>
+            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                data-bs-target="#sidebarOffcanvas" aria-label="Fechar menu"></button>
+        </div>
+
+        {{-- Navegação --}}
+        <div class="sge-sidebar-scroll flex-grow-1">
             <x-sidebar-nav />
         </div>
-        <div class="mt-auto">
-            <hr>
-            <p class="text-muted d-block mb-2">
-                <i class="bi bi-person-circle me-1"></i>
-                {{ Auth::user()->name }}
-            </p>
+
+        {{-- Rodapé / Perfil + Sair --}}
+        <div class="sge-sidebar-footer border-top">
+            <div class="sge-sidebar-profile d-flex flex-column gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="sge-sidebar-avatar" aria-hidden="true">{{ $initials !== '' ? $initials : 'U' }}</span>
+                    <div class="sge-sidebar-profile-info min-w-0 flex-grow-1">
+                        <div class="sge-sidebar-profile-name text-truncate">{{ $userName }}</div>
+                        @if($userEmail !== '')
+                            <div class="sge-sidebar-profile-email text-truncate">{{ $userEmail }}</div>
+                        @endif
+                    </div>
+                </div>
+                @if($userRoleLabel)
+                    <div class="sge-sidebar-profile-role-row">
+                        <span class="sge-sidebar-profile-role">{{ $userRoleLabel }}</span>
+                    </div>
+                @endif
+            </div>
+
             <form action="{{ route('logout') }}" method="post">
                 @csrf
-                <button type="submit" class="btn btn-outline-danger w-100">
-                    <i class="bi bi-box-arrow-right"></i>
-                    Sair
+                <button type="submit" class="btn btn-outline-danger btn-sm w-100 sge-sidebar-logout">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span>Sair</span>
                 </button>
             </form>
         </div>
     </div>
-</div>
+</aside>

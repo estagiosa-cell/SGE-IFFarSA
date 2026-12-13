@@ -28,6 +28,7 @@ class Company extends Model
         'name',
         'address_street',
         'address_number',
+        'address_complement',
         'address_neighborhood',
         'address_city',
         'address_state',

@@ -32,6 +32,7 @@ class ReportController extends Controller
         $onTimeByCourse = $reportService->getOnTimeForwardingByCourse($startDate, $endDate);
         $internshipStatuses = $reportService->getInternshipStatuses($startDate, $endDate);
         $cancellations = $reportService->getCancellationsByReason($startDate, $endDate);
+        $cancellationReasons = $reportService->getDistinctCancellationReasons();
 
         // Aba 2: Acompanhamento da Prática
         $completionOnTime = $reportService->getCompletionOnTime($startDate, $endDate);
@@ -68,6 +69,7 @@ class ReportController extends Controller
             'onTimeByCourse',
             'internshipStatuses',
             'cancellations',
+            'cancellationReasons',
             'completionOnTime',
             'amendmentsCount',
             'amendmentsByReason',
@@ -81,5 +83,38 @@ class ReportController extends Controller
             'companiesByCourse',
             'globalActivities'
         ));
+    }
+
+    /**
+     * Unifica um motivo de cancelamento em outro nos registros de atividade.
+     */
+    public function unifyCancellationReasons(Request $request, InternshipReportService $reportService)
+    {
+        $validated = $request->validate([
+            'source_reason' => ['required', 'string', 'max:500'],
+            'target_reason' => ['required', 'string', 'max:500'],
+        ], [
+            'source_reason.required' => 'Selecione o motivo que deseja substituir.',
+            'target_reason.required' => 'Informe ou selecione o motivo final.',
+        ]);
+
+        $source = trim($validated['source_reason']);
+        $target = trim($validated['target_reason']);
+
+        if ($source === $target) {
+            return redirect()
+                ->back()
+                ->with('message', 'O motivo de origem e o motivo final devem ser diferentes.')
+                ->with('messageType', 'warning');
+        }
+
+        $updated = $reportService->unifyCancellationReasons($source, $target);
+
+        return redirect()
+            ->route('admin.reports.index', $request->only(['start_date', 'end_date', 'course_id', 'status']))
+            ->with('message', $updated > 0
+                ? "Motivos unificados com sucesso ({$updated} registro(s) atualizado(s))."
+                : 'Nenhum registro encontrado para o motivo selecionado.')
+            ->with('messageType', $updated > 0 ? 'success' : 'warning');
     }
 }

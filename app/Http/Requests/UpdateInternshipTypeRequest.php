@@ -28,9 +28,10 @@ class UpdateInternshipTypeRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'required_hours' => ['required', 'integer', 'min:1'],
-            'weight' => ['required', 'integer', 'min:1', 'max:10'],
-            'report_weight' => ['required', 'integer', 'min:1', 'max:10'],
-            'presentation_weight' => ['required', 'integer', 'min:1', 'max:10'],
+            'safety_margin_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'weight' => ['required', 'integer', 'min:0', 'max:10'],
+            'report_weight' => ['required', 'integer', 'min:0', 'max:10'],
+            'presentation_weight' => ['required', 'integer', 'min:0', 'max:10'],
             'course_id' => ['required', 'exists:courses,id'],
             'great_value' => ['required', 'numeric', 'min:0'],
             'very_good_value' => ['required', 'numeric', 'min:0'],

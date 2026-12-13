@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Editar Usuário - {{ $user->name }}</h2>
             <x-ui.back-button url="{{ route('admin.users.index') }}" />
         </div>
@@ -29,7 +29,7 @@
                         {{-- Papel --}}
                         <div class="mb-3 col-md-6">
                             <x-form.select name="role" icon="bi-person-badge" label="Papel *" required feedback="O campo papel é obrigatório.">
-                                <option value="">Selecione o papel</option>
+                                <option value="" disabled hidden {{ old('role', $user->role?->value ?? $user->role) ? '' : 'selected' }}>Selecione o papel</option>
                                 @foreach ($roles as $role)
                                     <option value="{{ $role->value }}"
                                         {{ old('role', $user->role->value) == $role->value ? 'selected' : '' }}>

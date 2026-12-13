@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Editar Curso - {{ $course->name }}</h2>
             <x-ui.back-button url="{{ route('admin.courses.index') }}" />
         </div>
@@ -24,7 +24,7 @@
 
                         {{-- Coordenador --}}
                         <div class="col-md-3 mb-3">
-                            <x-form.select name="coordinator_id" icon="bi-person-badge" label="Coordenador">
+                            <x-form.select name="coordinator_id" icon="bi-person-badge" label="Coordenador" searchable search-placeholder="Buscar coordenador…">
                                 <option value="">Nenhum coordenador</option>
                                 @foreach ($coordinators as $coordinator)
                                     <option value="{{ $coordinator->id }}"
@@ -37,7 +37,7 @@
 
                         {{-- Coordenador secundário --}}
                         <div class="col-md-3 mb-3">
-                            <x-form.select name="secondary_coordinator_id" icon="bi-person-badge" label="Coordenador Secundário">
+                            <x-form.select name="secondary_coordinator_id" icon="bi-person-badge" label="Coordenador Secundário" searchable search-placeholder="Buscar coordenador…">
                                 <option value="">Nenhum coordenador secundário</option>
                                 @foreach ($coordinators as $coordinator)
                                     <option value="{{ $coordinator->id }}"

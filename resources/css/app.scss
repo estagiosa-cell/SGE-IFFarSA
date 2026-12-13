@@ -1,5 +1,39 @@
-//Customize as variáveis do Bootstrap aqui
+// Customize as variáveis do Bootstrap aqui
 $primary: #004a45;
+
+// Neutros quentes inspirados no SGE novo (mantendo o visual familiar do legado)
+$sge-bg: #f5f4f0;
+$sge-surface: #ffffff;
+$sge-surface-muted: #f3f1ec;
+$sge-border: #e4e0d8;
+$sge-border-strong: #d6d0c5;
+$sge-dot: rgba(89, 85, 79, 0.14);
+$sge-scrollbar-thumb: rgba(110, 105, 97, 0.45);
+$sge-scrollbar-thumb-hover: rgba(71, 68, 63, 0.72);
+
+$body-bg: $sge-bg;
+$border-color: $sge-border;
+$border-radius: 0.5rem;
+$border-radius-lg: 0.75rem;
+$border-radius-sm: 0.375rem;
+$card-border-color: $sge-border;
+$card-border-radius: 0.75rem;
+$card-bg: $sge-surface;
+$card-cap-bg: $sge-surface;
+$input-focus-border-color: rgba($primary, 0.55);
+$input-focus-box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+$form-select-focus-border-color: rgba($primary, 0.55);
+$form-select-focus-box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+$form-select-border-color: $sge-border-strong;
+$form-select-indicator-color: #59554f;
+$accordion-border-color: $sge-border;
+$accordion-button-focus-box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+$accordion-button-active-bg: $sge-surface-muted;
+$accordion-button-active-color: $primary;
+$modal-content-border-color: $sge-border;
+$modal-content-border-radius: 0.75rem;
+$table-border-color: $sge-border;
+$table-hover-bg: rgba($sge-surface-muted, 0.75);
 
 // 2. Importe o Sass do Bootstrap
 @import 'bootstrap/scss/bootstrap';
@@ -10,14 +44,553 @@ $primary: #004a45;
 
 // 4. Adicione suas regras de CSS/Sass customizadas aqui
 
-.nav-link-sidebar-inactive {
-  &:hover {
-    filter: brightness(0.95);
-    transform: scale(1.02);
+// Scrollbar discreta que cresce no hover sem empurrar o conteúdo
+html {
+  scrollbar-gutter: stable;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: $sge-scrollbar-thumb transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
 
-  transition: transform 0.2s ease-out,
-  filter 0.2s ease-out;
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track {
+    margin: 0.25rem;
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 4px solid transparent;
+    border-radius: 999px;
+    background-color: $sge-scrollbar-thumb;
+    background-clip: padding-box;
+    transition: background-color 0.15s ease, border-width 0.15s ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: $sge-scrollbar-thumb-hover;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+// Fundo geral com pontinhos muito sutis; cards e tabelas seguem sólidos
+body.bg-light {
+  background-color: $sge-bg !important;
+  background-image: radial-gradient($sge-dot 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+// Cards com borda fina definida e sombra mais leve (mantém fundo sólido)
+.card {
+  background-color: $sge-surface;
+  border: 1px solid $sge-border !important;
+  box-shadow: 0 1px 2px rgba(23, 22, 22, 0.04) !important;
+}
+
+.card-header {
+  border-bottom-color: $sge-border;
+}
+
+// Tabelas com cabeçalho neutro suave e bordas discretas
+.table {
+  > thead > tr > th,
+  > thead.table-light > tr > th {
+    background-color: $sge-surface-muted;
+    border-bottom-color: $sge-border-strong;
+    color: #3f3d38;
+    font-weight: 600;
+    font-size: 0.8125rem;
+  }
+}
+
+.table-responsive {
+  border-radius: 0.5rem;
+}
+
+// Accordions com separação mais limpa
+.accordion-item {
+  background-color: $sge-surface;
+  border-color: $sge-border;
+}
+
+.accordion-button:not(.collapsed) {
+  box-shadow: inset 0 -1px 0 $sge-border;
+}
+
+// Selects personalizados usando o .form-select do Bootstrap
+// + ::picker(select) nativo (top layer, sem corte dentro de modais) onde suportado
+.form-select {
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: darken($sge-border-strong, 10%);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@supports (appearance: base-select) {
+  .form-select,
+  .form-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .form-select {
+    background-image: none;
+    display: flex;
+    align-items: center;
+    padding-right: 0.75rem;
+
+    &::picker-icon {
+      color: #59554f;
+      font-size: 0.75rem;
+      margin-left: auto;
+      transition: transform 0.18s ease;
+    }
+
+    &:open::picker-icon {
+      transform: rotate(180deg);
+    }
+
+    &::picker(select) {
+      background-color: $sge-surface;
+      border: 1px solid $sge-border-strong;
+      border-radius: 0.625rem;
+      box-shadow: 0 12px 28px rgba(23, 22, 22, 0.12);
+      margin-top: 0.25rem;
+      padding: 0.3rem;
+      max-height: 18rem;
+      scrollbar-gutter: stable;
+    }
+
+    option {
+      border-radius: 0.375rem;
+      padding: 0.45rem 0.65rem;
+      color: #212020;
+      font-size: 0.9rem;
+      transition: background-color 0.12s ease, color 0.12s ease;
+
+      &:hover,
+      &:focus-visible {
+        background-color: $sge-surface-muted;
+        color: $primary;
+        outline: none;
+      }
+
+      &:checked {
+        background-color: rgba($primary, 0.1);
+        color: $primary;
+        font-weight: 600;
+      }
+
+      &::checkmark {
+        color: $primary;
+        font-size: 0.85rem;
+        margin-right: 0.35rem;
+      }
+    }
+  }
+}
+
+// Botões e campos com transições suaves
+.btn,
+.form-control,
+.form-select {
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+// Modais e dropdowns mais definidos (sem borda clara ao redor de headers coloridos)
+.modal-content {
+  border: 0;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(23, 22, 22, 0.16);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: $sge-border;
+}
+
+.dropdown-menu {
+  border-color: $sge-border;
+  box-shadow: 0 8px 24px rgba(23, 22, 22, 0.1);
+}
+
+.list-group-item {
+  border-color: $sge-border;
+}
+
+// Evita scroll horizontal acidental sem quebrar elementos sticky
+main {
+  overflow-x: clip;
+
+  > .container-fluid {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+
+    &.mx-1 {
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+  }
+}
+
+// Corrige o bug global de `row m-0` em 23 views (160 ocorrencias):
+// `m-0` anulava as margens negativas do grid do Bootstrap, desalinhando
+// campos, cards e secoes nas laterais e adicionando folga extra no topo.
+.row.m-0:not(.g-0) {
+  margin-left: calc(-0.5 * var(--bs-gutter-x)) !important;
+  margin-right: calc(-0.5 * var(--bs-gutter-x)) !important;
+}
+
+.row.m-0[class*="g-"]:not(.g-0),
+.row.m-0[class*="gy-"]:not(.gy-0) {
+  margin-top: calc(-1 * var(--bs-gutter-y)) !important;
+}
+
+// Em filtros, deixa o alinhamento vertical bem equilibrado
+#filtersCollapse .card-body {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.875rem !important;
+}
+
+// Botão de filtro no mobile com fundo sólido e chevron animado (collapse nativo do Bootstrap)
+[data-bs-toggle="collapse"][data-bs-target="#filtersCollapse"] {
+  background-color: $sge-surface;
+  border-color: $sge-border-strong;
+  color: $primary;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.625rem 1rem;
+
+  &:hover,
+  &:focus-visible {
+    background-color: $sge-surface-muted;
+    border-color: $primary;
+    color: $primary;
+  }
+
+  &::after {
+    content: '\F282'; // bi-chevron-down
+    font-family: 'bootstrap-icons';
+    font-size: 0.8rem;
+    margin-left: auto;
+    transition: transform 0.2s ease;
+  }
+
+  &[aria-expanded='true']::after {
+    transform: rotate(180deg);
+  }
+}
+
+// Abas em barra sólida (estilo segmented, limpo e sem bordas quebradas sobre o pontilhado)
+.nav-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background-color: $sge-surface-muted;
+  border: 1px solid $sge-border !important;
+  border-radius: 0.625rem;
+
+  .nav-link {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
+    color: #59554f !important;
+    margin-bottom: 0;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover,
+    &:focus {
+      background-color: #ebe7df;
+      color: #212020 !important;
+    }
+
+    &.active {
+      background-color: $sge-surface;
+      border-color: $sge-border;
+      color: $primary !important;
+      box-shadow: 0 1px 2px rgba(23, 22, 22, 0.05);
+    }
+  }
+}
+
+// Shell autenticado com sidebar fixa em desktop (técnica do Flux UI)
+.sge-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+}
+
+.sge-main {
+  min-width: 0;
+}
+
+// Sidebar única (offcanvas no mobile, sticky fixa no desktop) no estilo Flux UI + Bootstrap
+.sge-sidebar {
+  --bs-offcanvas-width: 17.5rem;
+  --bs-offcanvas-bg: #{$sge-surface-muted};
+  background-color: $sge-surface-muted !important;
+  border-color: $sge-border !important;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+
+  @include media-breakpoint-up(lg) {
+    position: sticky;
+    top: 0;
+    width: 17rem;
+    z-index: 1020;
+  }
+}
+
+.sge-sidebar-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  padding: 0.75rem 0.75rem 1rem;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.sge-sidebar-header {
+  padding: 0.25rem 0.5rem;
+  min-height: 2.5rem;
+  flex-shrink: 0;
+}
+
+.sge-sidebar-brand {
+  color: #212020;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+
+  &:hover {
+    color: $primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba($primary, 0.55);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+  }
+}
+
+.sge-sidebar-logo {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.sge-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.sge-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sge-sidebar-list {
+  gap: 0.125rem;
+}
+
+.sge-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.sge-sidebar-heading {
+  padding: 0.25rem 0.625rem 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #78736a;
+  line-height: 1.2;
+}
+
+.sge-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  padding: 0 0.625rem !important;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  color: #4f4b45 !important;
+  background-color: transparent !important;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  @include media-breakpoint-up(lg) {
+    min-height: 2.125rem;
+  }
+
+  .sge-sidebar-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    font-size: 0.95rem;
+    line-height: 1;
+    color: #757068;
+    flex-shrink: 0;
+    transition: color 0.12s ease;
+  }
+
+  .sge-sidebar-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background-color: #e9e6df !important;
+    color: #1f1e1c !important;
+
+    .sge-sidebar-icon {
+      color: currentColor;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba($primary, 0.55);
+    outline-offset: -2px;
+  }
+
+  &.active {
+    background-color: $sge-surface !important;
+    color: $primary !important;
+    border-color: $sge-border;
+    box-shadow: 0 1px 2px rgba(23, 22, 22, 0.05);
+    transition: none;
+
+    .sge-sidebar-icon {
+      color: currentColor;
+    }
+  }
+}
+
+.sge-sidebar-footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-color: $sge-border !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.sge-sidebar-profile {
+  padding: 0.125rem 0.25rem;
+  min-width: 0;
+}
+
+.sge-sidebar-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  background-color: rgba($primary, 0.1);
+  border: 1px solid rgba($primary, 0.18);
+  color: $primary;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sge-sidebar-profile-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  line-height: 1.2;
+}
+
+.sge-sidebar-profile-name {
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #212020;
+}
+
+.sge-sidebar-profile-email {
+  min-width: 0;
+  font-size: 0.74rem;
+  color: #6e6961;
+}
+
+.sge-sidebar-profile-role-row {
+  display: flex;
+  align-items: center;
+}
+
+.sge-sidebar-profile-role {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: $primary;
+  background-color: rgba($primary, 0.08);
+  border: 1px solid rgba($primary, 0.15);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  line-height: 1.25;
+  max-width: 100%;
+}
+
+.sge-sidebar-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
 }
 
 /* Aumenta visualmente o switch quando usado com a classe `form-switch-lg` */
@@ -38,4 +611,257 @@ $primary: #004a45;
 .form-floating > select:required ~ label .required-indicator,
 .form-floating > textarea:required ~ label .required-indicator {
     display: inline !important;
+}
+
+// Select customizado com busca e criação de nova opção (inspirado no SGE novo + .form-select Bootstrap)
+.select-create {
+  position: relative;
+
+  &.is-invalid > .invalid-feedback,
+  > .select-create-trigger.is-invalid ~ .invalid-feedback {
+    display: block;
+  }
+}
+
+.select-create-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  background-color: $sge-surface;
+  background-image: none;
+  padding-right: 0.75rem;
+  color: #212020;
+  border-color: $sge-border-strong;
+
+  &:hover:not(:disabled) {
+    border-color: darken($sge-border-strong, 10%);
+  }
+
+  .select-create.is-open & {
+    border-color: rgba($primary, 0.55);
+    box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+  }
+
+  &.is-invalid {
+    border-color: $danger;
+
+    &:focus,
+    .select-create.is-open & {
+      border-color: $danger;
+      box-shadow: 0 0 0 0.2rem rgba($danger, 0.15);
+    }
+  }
+}
+
+.select-create-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-placeholder {
+    color: var(--bs-secondary-color);
+  }
+}
+
+.select-create-chevron {
+  flex: 0 0 auto;
+  color: #59554f;
+  font-size: 0.75rem;
+  transition: transform 0.18s ease;
+
+  .select-create.is-open & {
+    transform: rotate(180deg);
+  }
+}
+
+.select-create-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  z-index: 1090;
+  overflow: hidden;
+  background-color: $sge-surface;
+  border: 1px solid $sge-border-strong;
+  border-radius: 0.625rem;
+  box-shadow: 0 12px 28px rgba(23, 22, 22, 0.12);
+  color: #212020;
+
+  &:popover-open {
+    display: block;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+.select-create-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid $sge-border;
+  background-color: $sge-surface;
+}
+
+.select-create-search-icon {
+  position: static;
+  transform: none;
+  flex: 0 0 auto;
+  color: #777269;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.select-create-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.15rem 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  color: #212020;
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  &::placeholder {
+    color: var(--bs-secondary-color);
+  }
+
+  &:focus,
+  &:focus-visible {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+}
+
+.select-create-options {
+  overflow-y: auto;
+  padding: 0.3rem;
+  max-height: 18rem;
+  scrollbar-gutter: stable;
+  outline: none;
+}
+
+.select-create-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 0.375rem;
+  padding: 0.45rem 0.65rem;
+  color: #212020;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover,
+  &:focus-visible,
+  &.is-active {
+    background-color: $sge-surface-muted;
+    color: $primary;
+    outline: none;
+  }
+
+  &.is-selected {
+    background-color: rgba($primary, 0.1);
+    color: $primary;
+    font-weight: 600;
+
+    .select-create-check {
+      opacity: 1;
+    }
+  }
+}
+
+.select-create-option-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.select-create-check {
+  flex: 0 0 auto;
+  color: $primary;
+  font-size: 0.9rem;
+  opacity: 0;
+}
+
+.select-create-option-new {
+  justify-content: flex-start;
+  color: $primary;
+  font-weight: 500;
+  margin-top: 0.125rem;
+  border-top: 1px solid $sge-border;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: 0.55rem;
+
+  &:hover,
+  &:focus-visible,
+  &.is-active {
+    background-color: rgba($primary, 0.08);
+    color: $primary;
+  }
+}
+
+.select-create-new-icon {
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+}
+
+.select-create-empty {
+  padding: 0.75rem 0.65rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+// Ajuste para selects com busca dentro de .form-floating (mantém altura e rótulo flutuante do Bootstrap)
+.form-floating {
+  > .select-searchable-floating {
+    width: 100%;
+
+    > .select-create-trigger {
+      height: calc(3.5rem + calc(var(--bs-border-width) * 2));
+      min-height: calc(3.5rem + calc(var(--bs-border-width) * 2));
+      padding-top: 1.625rem;
+      padding-bottom: 0.625rem;
+      padding-left: 0.75rem;
+      line-height: 1.25;
+      align-items: center;
+    }
+
+    > .select-create-trigger > .select-create-chevron {
+      margin-top: -0.95rem;
+    }
+  }
+
+  > select.select-searchable-native ~ label {
+    color: rgba(var(--bs-body-color-rgb), 0.65);
+    transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  > select.select-searchable-native ~ .select-searchable-floating.is-invalid ~ .invalid-feedback,
+  > select.select-searchable-native.is-invalid ~ .invalid-feedback {
+    display: block;
+  }
 }

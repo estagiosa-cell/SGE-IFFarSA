@@ -130,9 +130,9 @@ class InternshipEndDate
      *
      * @throws \InvalidArgumentException Se a carga horária for inválida.
      */
-    public static function calculateInternshipEndDate(Carbon $startDate, array $weeklyHours, int $requiredHours, ?Collection $pauses = null, bool $hasWorkloadException = false): Carbon
+    public static function calculateInternshipEndDate(Carbon $startDate, array $weeklyHours, int $requiredHours, ?Collection $pauses = null, bool $hasWorkloadException = false, int $safetyMarginDays = 7): Carbon
     {
-        $result = self::calculateInternshipEndDateWithLog($startDate, $weeklyHours, $requiredHours, $pauses, $hasWorkloadException);
+        $result = self::calculateInternshipEndDateWithLog($startDate, $weeklyHours, $requiredHours, $pauses, $hasWorkloadException, $safetyMarginDays);
 
         return $result['end_date'];
     }
@@ -142,7 +142,7 @@ class InternshipEndDate
      *
      * @return array Array contendo 'end_date' (Carbon) e 'log' (array de detalhes de cada dia).
      */
-    public static function calculateInternshipEndDateWithLog(Carbon $startDate, array $weeklyHours, int $requiredHours, ?Collection $pauses = null, bool $hasWorkloadException = false): array
+    public static function calculateInternshipEndDateWithLog(Carbon $startDate, array $weeklyHours, int $requiredHours, ?Collection $pauses = null, bool $hasWorkloadException = false, int $safetyMarginDays = 7): array
     {
         $totalWeeklyHours = array_sum($weeklyHours);
 
@@ -204,9 +204,9 @@ class InternshipEndDate
             }
         }
 
-        // Adiciona uma semana extra como margem de segurança.
-        $safetyMarginDays = 7;
-        for ($i = 0; $i < $safetyMarginDays; $i++) {
+        // Adiciona os dias extras configurados no tipo de estágio como margem de segurança (padrão 7).
+        $marginDays = max(0, $safetyMarginDays);
+        for ($i = 0; $i < $marginDays; $i++) {
             $currentDate->addDay();
             $log[] = [
                 'date' => $currentDate->copy(),

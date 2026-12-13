@@ -5,7 +5,7 @@
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
         {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h2 class="h4 mb-1">Detalhes do Estágio</h2>
                 <p class="text-muted mb-0">{{ $internship->student_name }} - {{ $internship->course->name }}</p>

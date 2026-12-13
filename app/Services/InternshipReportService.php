@@ -170,6 +170,68 @@ class InternshipReportService
     }
 
     /**
+     * Retorna os motivos distintos de cancelamento já registrados, ordenados por frequência.
+     *
+     * @return Collection<int, string>
+     */
+    public function getDistinctCancellationReasons(): Collection
+    {
+        return Activity::query()
+            ->select([
+                DB::raw("TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')) as motivo"),
+                DB::raw('COUNT(*) as total'),
+            ])
+            ->where('log_name', 'internships')
+            ->where('description', 'Estágio cancelado com motivo')
+            ->whereRaw("NULLIF(TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')), '') IS NOT NULL")
+            ->groupByRaw("TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo'))")
+            ->orderByDesc('total')
+            ->orderByRaw("TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')) ASC")
+            ->pluck('motivo');
+    }
+
+    /**
+     * Unifica um motivo de cancelamento em outro nos logs de atividade existentes.
+     *
+     * @return int Quantidade de registros atualizados.
+     */
+    public function unifyCancellationReasons(string $sourceReason, string $targetReason): int
+    {
+        $source = trim($sourceReason);
+        $target = trim($targetReason);
+
+        if ($source === '' || $target === '' || $source === $target) {
+            return 0;
+        }
+
+        $activities = Activity::query()
+            ->where('log_name', 'internships')
+            ->where('description', 'Estágio cancelado com motivo')
+            ->whereRaw("TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')) = ?", [$source])
+            ->get();
+
+        $updated = 0;
+
+        foreach ($activities as $activity) {
+            $properties = $activity->properties ? $activity->properties->toArray() : [];
+
+            if (array_key_exists('motivo', $properties)) {
+                $properties['motivo'] = $target;
+            } elseif (isset($properties['attributes']) && is_array($properties['attributes']) && array_key_exists('motivo', $properties['attributes'])) {
+                $properties['attributes']['motivo'] = $target;
+            } else {
+                $properties['motivo'] = $target;
+            }
+
+            $activity->properties = collect($properties);
+            $activity->save();
+            $updated++;
+        }
+
+        return $updated;
+    }
+
+    /**
      * Conta quantos estágios únicos possuem aditivos em um período.
      *
      * Utiliza a tabela internship_amendments existente em produção.

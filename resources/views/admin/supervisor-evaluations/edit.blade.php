@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Gerenciar Avaliação #{{ $evaluation->id }}</h2>
             <a href="{{ route('admin.supervisor-evaluations.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left-circle me-2"></i>Voltar
@@ -23,7 +23,7 @@
         @endif
 
         {{-- Card de Associação ao Estágio --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-header bg-primary text-white py-2">
                 <h6 class="m-0 fw-bold">
                     <i class="bi bi-link-45deg"></i> Associar ao Estágio
@@ -35,8 +35,8 @@
                     @csrf
                     <div class="mb-3">
                         <div class="form-floating">
-                            <select name="internship_id" id="internship_id" class="form-select" required>
-                                <option value="">Selecione um estágio em andamento...</option>
+                            <select name="internship_id" id="internship_id" class="form-select" data-searchable-select data-search-placeholder="Buscar estágio por aluno, curso ou empresa…" required>
+                                <option value="" disabled hidden selected>Selecione um estágio em andamento...</option>
                                 @foreach ($internships as $internship)
                                     <option value="{{ $internship->id }}">
                                         {{ $internship->student_name }} -
@@ -72,7 +72,7 @@
         </div>
 
         {{-- Card de Edição da Avaliação --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-header bg-primary text-white py-2">
                 <h6 class="m-0 fw-bold">
                     <i class="bi bi-pencil-square"></i> Editar Dados da Avaliação
