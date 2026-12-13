@@ -84,7 +84,7 @@ class SupervisorEvaluationController extends Controller
         $this->authorize('update', $evaluation);
 
         // Busca estágios com status "Em Andamento" para o dropdown de associação.
-        $internships = Internship::select(['id', 'student_name', 'course_id'])
+        $internships = Internship::select(['id', 'student_name', 'course_id', 'company_name', 'supervisor_name'])
             ->where('status', InternshipStatus::IN_PROGRESS)
             ->with('course:id,name')
             ->orderBy('student_name')

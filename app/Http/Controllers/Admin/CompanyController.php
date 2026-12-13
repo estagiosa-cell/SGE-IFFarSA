@@ -55,14 +55,13 @@ class CompanyController extends Controller
             $query->where('legal_identifier', 'like', '%'.$cleanSearchIdentifier.'%');
         }
 
-        $orderedQuery = $query->orderBy('name');
+        // Aplica o filtro exato por cidade quando selecionada no filtro.
+        if (filled($searchCity)) {
+            $query->where('address_city', $searchCity);
+        }
 
-        // Combine name and city into a single search term so SearchHelper
-        // can search both `name` and `address_city` at once. Empty term falls
-        // back to normal pagination inside SearchHelper.
-        $combinedSearch = trim((string) $searchName.' '.(string) $searchCity);
-
-        $companies = $orderedQuery->search($combinedSearch === '' ? null : $combinedSearch, ['name', 'address_city'])
+        $companies = $query->orderBy('name')
+            ->search($searchName, ['name'])
             ->paginate(100)
             ->withQueryString();
 
@@ -72,8 +71,10 @@ class CompanyController extends Controller
             $searchCity,
         ])->filter(fn ($v) => filled($v))->count();
 
-        // Busca todas as cidades cadastradas (distintas) para o modal de exportação
-        $availableCities = Company::select('address_city')
+        // Busca todas as cidades cadastradas (distintas) respeitando o modo ativos/deletados
+        $availableCities = Company::query()
+            ->when($showDeleted, fn ($q) => $q->onlyTrashed())
+            ->select('address_city')
             ->distinct()
             ->whereNotNull('address_city')
             ->where('address_city', '!=', '')
@@ -425,8 +426,8 @@ class CompanyController extends Controller
 
         $query = Company::query();
 
-        if ($searchCity) {
-            $query->search($searchCity, ['address_city']);
+        if (filled($searchCity)) {
+            $query->where('address_city', $searchCity);
         }
 
         // Agrupa (ordena) por cidade em ordem alfabética e depois por nome

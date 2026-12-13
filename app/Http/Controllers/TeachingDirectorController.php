@@ -62,7 +62,7 @@ class TeachingDirectorController extends Controller
         // Aplica ordenação baseada no parâmetro
         $query->applyStandardOrdering($orderBy);
 
-        $internships = $query->search($search, ['student_name'])
+        $internships = $query->search($search, ['student_name'], ! $request->filled('order_by'))
             ->paginate(100)
             ->withQueryString();
 

@@ -26,18 +26,16 @@ class EmailLogController extends Controller
             ->with('internship:id,student_name')
             ->orderBy('created_at', 'desc');
 
-        // Busca pelo nome do aluno usando SearchHelper (mesmo padrão do InternshipController)
+        // Busca pelo nome do aluno usando o scope Searchable em uma única query
         $search = $request->input('search');
 
         if (filled($search)) {
-            $internshipIds = Internship::query()
-                ->search($search, ['student_name'])
-                ->pluck('id');
-
-            $query->whereIn('internship_id', $internshipIds);
+            $query->whereHas('internship', function ($q) use ($search) {
+                $q->search($search, ['student_name'], false);
+            });
         }
 
-        $logs = $query->paginate(100);
+        $logs = $query->paginate(100)->withQueryString();
 
         return view('admin.email-logs.index', compact('logs'));
     }
