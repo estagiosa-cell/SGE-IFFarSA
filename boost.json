@@ -1,0 +1,16 @@
+{
+    "agents": [
+        "codex",
+        "antigravity"
+    ],
+    "cloud": false,
+    "guidelines": true,
+    "packages": [
+        "spatie/laravel-activitylog"
+    ],
+    "skills": [
+        "infer-conventions",
+        "laravel-best-practices",
+        "testing-best-practices"
+    ]
+}
