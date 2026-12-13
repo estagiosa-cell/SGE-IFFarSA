@@ -18,12 +18,12 @@
     $url = $route ? route($route) : '#';
 @endphp
 
-<li class="nav-item mb-2">
-    <a class="nav-link {{ $isActive ? 'active' : 'text-dark bg-white nav-link-sidebar-inactive' }}"
+<li class="nav-item">
+    <a class="sge-sidebar-link nav-link {{ $isActive ? 'active' : '' }}"
         href="{{ $url }}">
         @if ($icon)
-            <i class="bi bi-{{ $icon }} me-2"></i>
+            <i class="bi bi-{{ $icon }} sge-sidebar-icon"></i>
         @endif
-        {{ $slot }}
+        <span class="sge-sidebar-label">{{ $slot }}</span>
     </a>
 </li>

@@ -38,9 +38,8 @@
     @endcannot
 
     @can('is-admin')
-        <li class="nav-item">
-            <hr>
-            <p class="text-muted small fw-bold text-uppercase mb-1">Configurações</p>
+        <li class="nav-item mt-3 mb-1 sge-sidebar-pad">
+            <span class="sge-sidebar-heading">Configurações</span>
         </li>
 
         <x-sidebar-nav-link route="admin.users.index" icon="people">

@@ -1,5 +1,39 @@
-//Customize as variáveis do Bootstrap aqui
+// Customize as variáveis do Bootstrap aqui
 $primary: #004a45;
+
+// Neutros quentes inspirados no SGE novo (mantendo o visual familiar do legado)
+$sge-bg: #f5f4f0;
+$sge-surface: #ffffff;
+$sge-surface-muted: #f3f1ec;
+$sge-border: #e4e0d8;
+$sge-border-strong: #d6d0c5;
+$sge-dot: rgba(89, 85, 79, 0.14);
+$sge-scrollbar-thumb: rgba(110, 105, 97, 0.45);
+$sge-scrollbar-thumb-hover: rgba(71, 68, 63, 0.72);
+
+$body-bg: $sge-bg;
+$border-color: $sge-border;
+$border-radius: 0.5rem;
+$border-radius-lg: 0.75rem;
+$border-radius-sm: 0.375rem;
+$card-border-color: $sge-border;
+$card-border-radius: 0.75rem;
+$card-bg: $sge-surface;
+$card-cap-bg: $sge-surface;
+$input-focus-border-color: rgba($primary, 0.55);
+$input-focus-box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+$form-select-focus-border-color: rgba($primary, 0.55);
+$form-select-focus-box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+$form-select-border-color: $sge-border-strong;
+$form-select-indicator-color: #59554f;
+$accordion-border-color: $sge-border;
+$accordion-button-focus-box-shadow: 0 0 0 0.2rem rgba($primary, 0.14);
+$accordion-button-active-bg: $sge-surface-muted;
+$accordion-button-active-color: $primary;
+$modal-content-border-color: $sge-border;
+$modal-content-border-radius: 0.75rem;
+$table-border-color: $sge-border;
+$table-hover-bg: rgba($sge-surface-muted, 0.75);
 
 // 2. Importe o Sass do Bootstrap
 @import 'bootstrap/scss/bootstrap';
@@ -10,14 +44,381 @@ $primary: #004a45;
 
 // 4. Adicione suas regras de CSS/Sass customizadas aqui
 
-.nav-link-sidebar-inactive {
-  &:hover {
-    filter: brightness(0.95);
-    transform: scale(1.02);
+// Scrollbar discreta que cresce no hover sem empurrar o conteúdo
+html {
+  scrollbar-gutter: stable;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: $sge-scrollbar-thumb transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
 
-  transition: transform 0.2s ease-out,
-  filter 0.2s ease-out;
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track {
+    margin: 0.25rem;
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 4px solid transparent;
+    border-radius: 999px;
+    background-color: $sge-scrollbar-thumb;
+    background-clip: padding-box;
+    transition: background-color 0.15s ease, border-width 0.15s ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: $sge-scrollbar-thumb-hover;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+// Fundo geral com pontinhos muito sutis; cards e tabelas seguem sólidos
+body.bg-light {
+  background-color: $sge-bg !important;
+  background-image: radial-gradient($sge-dot 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+// Cards com borda fina definida e sombra mais leve (mantém fundo sólido)
+.card {
+  background-color: $sge-surface;
+  border: 1px solid $sge-border !important;
+  box-shadow: 0 1px 2px rgba(23, 22, 22, 0.04) !important;
+}
+
+.card-header {
+  border-bottom-color: $sge-border;
+}
+
+// Tabelas com cabeçalho neutro suave e bordas discretas
+.table {
+  > thead > tr > th,
+  > thead.table-light > tr > th {
+    background-color: $sge-surface-muted;
+    border-bottom-color: $sge-border-strong;
+    color: #3f3d38;
+    font-weight: 600;
+    font-size: 0.8125rem;
+  }
+}
+
+.table-responsive {
+  border-radius: 0.5rem;
+}
+
+// Accordions com separação mais limpa
+.accordion-item {
+  background-color: $sge-surface;
+  border-color: $sge-border;
+}
+
+.accordion-button:not(.collapsed) {
+  box-shadow: inset 0 -1px 0 $sge-border;
+}
+
+// Selects personalizados usando o .form-select do Bootstrap
+// + ::picker(select) nativo (top layer, sem corte dentro de modais) onde suportado
+.form-select {
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: darken($sge-border-strong, 10%);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@supports (appearance: base-select) {
+  .form-select,
+  .form-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .form-select {
+    background-image: none;
+    display: flex;
+    align-items: center;
+    padding-right: 0.75rem;
+
+    &::picker-icon {
+      color: #59554f;
+      font-size: 0.75rem;
+      margin-left: auto;
+      transition: transform 0.18s ease;
+    }
+
+    &:open::picker-icon {
+      transform: rotate(180deg);
+    }
+
+    &::picker(select) {
+      background-color: $sge-surface;
+      border: 1px solid $sge-border-strong;
+      border-radius: 0.625rem;
+      box-shadow: 0 12px 28px rgba(23, 22, 22, 0.12);
+      margin-top: 0.25rem;
+      padding: 0.3rem;
+      max-height: 18rem;
+      scrollbar-gutter: stable;
+    }
+
+    option {
+      border-radius: 0.375rem;
+      padding: 0.45rem 0.65rem;
+      color: #212020;
+      font-size: 0.9rem;
+      transition: background-color 0.12s ease, color 0.12s ease;
+
+      &:hover,
+      &:focus-visible {
+        background-color: $sge-surface-muted;
+        color: $primary;
+        outline: none;
+      }
+
+      &:checked {
+        background-color: rgba($primary, 0.1);
+        color: $primary;
+        font-weight: 600;
+      }
+
+      &::checkmark {
+        color: $primary;
+        font-size: 0.85rem;
+        margin-right: 0.35rem;
+      }
+    }
+  }
+}
+
+// Botões e campos com transições suaves
+.btn,
+.form-control,
+.form-select {
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+// Modais e dropdowns mais definidos
+.modal-content {
+  border: 1px solid $sge-border;
+  box-shadow: 0 12px 32px rgba(23, 22, 22, 0.14);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: $sge-border;
+}
+
+.dropdown-menu {
+  border-color: $sge-border;
+  box-shadow: 0 8px 24px rgba(23, 22, 22, 0.1);
+}
+
+.list-group-item {
+  border-color: $sge-border;
+}
+
+// Evita scroll horizontal acidental sem quebrar elementos sticky
+main {
+  overflow-x: clip;
+
+  > .container-fluid {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+
+    &.mx-1 {
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+  }
+}
+
+// Corrige o bug global de `row m-0` em 23 views (160 ocorrencias):
+// `m-0` anulava as margens negativas do grid do Bootstrap, desalinhando
+// campos, cards e secoes nas laterais e adicionando folga extra no topo.
+.row.m-0:not(.g-0) {
+  margin-left: calc(-0.5 * var(--bs-gutter-x)) !important;
+  margin-right: calc(-0.5 * var(--bs-gutter-x)) !important;
+}
+
+.row.m-0[class*="g-"]:not(.g-0),
+.row.m-0[class*="gy-"]:not(.gy-0) {
+  margin-top: calc(-1 * var(--bs-gutter-y)) !important;
+}
+
+// Em filtros, deixa o alinhamento vertical bem equilibrado
+#filtersCollapse .card-body {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.875rem !important;
+}
+
+// Botão de filtro no mobile com fundo sólido e chevron animado (collapse nativo do Bootstrap)
+[data-bs-toggle="collapse"][data-bs-target="#filtersCollapse"] {
+  background-color: $sge-surface;
+  border-color: $sge-border-strong;
+  color: $primary;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.625rem 1rem;
+
+  &:hover,
+  &:focus-visible {
+    background-color: $sge-surface-muted;
+    border-color: $primary;
+    color: $primary;
+  }
+
+  &::after {
+    content: '\F282'; // bi-chevron-down
+    font-family: 'bootstrap-icons';
+    font-size: 0.8rem;
+    margin-left: auto;
+    transition: transform 0.2s ease;
+  }
+
+  &[aria-expanded='true']::after {
+    transform: rotate(180deg);
+  }
+}
+
+// Abas em barra sólida (estilo segmented, limpo e sem bordas quebradas sobre o pontilhado)
+.nav-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background-color: $sge-surface-muted;
+  border: 1px solid $sge-border !important;
+  border-radius: 0.625rem;
+
+  .nav-link {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
+    color: #59554f !important;
+    margin-bottom: 0;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover,
+    &:focus {
+      background-color: #ebe7df;
+      color: #212020 !important;
+    }
+
+    &.active {
+      background-color: $sge-surface;
+      border-color: $sge-border;
+      color: $primary !important;
+      box-shadow: 0 1px 2px rgba(23, 22, 22, 0.05);
+    }
+  }
+}
+
+// Sidebar no estilo Flux UI (limpa, sem scale, alinhamento milimétrico e sem tremida)
+.sge-sidebar {
+  background-color: $sge-surface-muted;
+  border-color: $sge-border !important;
+
+  .nav {
+    gap: 0.125rem;
+  }
+}
+
+.sge-sidebar-pad {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+
+.sge-sidebar-heading {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #78736a;
+}
+
+.sge-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem !important;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #47443f !important;
+  background-color: transparent !important;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  .sge-sidebar-icon {
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: #6e6961;
+    flex-shrink: 0;
+  }
+
+  .sge-sidebar-label {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  &:hover {
+    background-color: #e9e6df !important;
+    color: #212020 !important;
+
+    .sge-sidebar-icon {
+      color: #212020;
+    }
+  }
+
+  &.active {
+    background-color: $sge-surface !important;
+    color: $primary !important;
+    border-color: $sge-border;
+    box-shadow: 0 1px 2px rgba(23, 22, 22, 0.05);
+    transition: none;
+
+    .sge-sidebar-icon {
+      color: $primary;
+    }
+  }
+}
+
+.nav-link-sidebar-inactive {
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: #e9e6df !important;
+  }
 }
 
 /* Aumenta visualmente o switch quando usado com a classe `form-switch-lg` */

@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Editar Estágio - {{ $internship->student_name }}</h2>
             <div class="d-flex gap-2">
                 @if($internship->status->value !== 'Cancelado')
@@ -19,7 +19,7 @@
         </div>
 
         {{-- Geração de Documentos --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-header bg-primary text-white py-2">
                 <h5 class="mb-0">
                     <i class="bi bi-file-earmark-text me-2"></i>Geração de Documentos
@@ -701,7 +701,7 @@
             </div>
 
             {{-- Botões de Ação --}}
-            <div class="card border-0 shadow-sm mb-4">
+            <div class="card border-0 shadow-sm mb-3">
                 <div class="card-body">
                     <div class="d-flex justify-content-between">
                         <a href="{{ route('admin.internships.index') }}" class="btn btn-secondary">
@@ -724,7 +724,7 @@
         </form>
 
         {{-- Histórico de Alterações --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 text-primary fw-bold">
                     <i class="bi bi-clock-history me-2"></i>Histórico de Alterações

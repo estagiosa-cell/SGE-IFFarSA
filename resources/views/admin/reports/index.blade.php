@@ -4,7 +4,7 @@
 
 @section('main-content')
 <div class="container-fluid mt-4 mx-1">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h4 mb-0">Relatórios do Sistema</h2>
     </div>
 
@@ -22,7 +22,7 @@
     </div>
 
     <div class="collapse d-md-block" id="filtersCollapse">
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-body py-3">
                 <form method="GET" action="{{ route('admin.reports.index') }}">
                     <div class="row m-0 g-2 align-items-end">
@@ -65,7 +65,7 @@
                                     <i class="bi bi-search"></i> Filtrar
                                 </button>
                                 <a href="{{ route('admin.reports.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar Filtros">
-                                    <i class="bi bi-eraser"></i>
+                                    <i class="bi bi-arrow-clockwise"></i>
                                 </a>
                             </div>
                         </div>
@@ -76,7 +76,7 @@
     </div>
 
     {{-- Tabs de Navegação --}}
-    <ul class="nav nav-tabs mb-4 mx-2 border-bottom-0" id="reportsTab" role="tablist">
+    <ul class="nav nav-tabs mb-3 border-bottom-0" id="reportsTab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active fw-semibold" id="tab-fluxo-doc" data-bs-toggle="tab" data-bs-target="#fluxo-doc" type="button" role="tab" aria-selected="true">
                 <i class="bi bi-file-earmark-check me-1"></i> Fluxo Documental
@@ -112,12 +112,12 @@
         <div class="tab-pane fade show active" id="fluxo-doc" role="tabpanel" aria-labelledby="tab-fluxo-doc">
 
             {{-- KPIs Fluxo Documental --}}
-            <div class="row m-0 mb-4">
+            <div class="row m-0">
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-primary border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Tramitação Média</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">Tramitação Média</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $processingMetrics['avg'] }} <small class="text-muted fs-6">dias</small>
                             </div>
                         </div>
@@ -126,8 +126,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-success border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Encaminhados no Prazo</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-success text-uppercase mb-1">Encaminhados no Prazo</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $onTimeForwarding['percent'] }}%
                             </div>
                         </div>
@@ -136,8 +136,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Tramitação (Mediana)</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-info text-uppercase mb-1">Tramitação (Mediana)</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $processingMetrics['median'] }} <small class="text-muted fs-6">dias</small>
                             </div>
                         </div>
@@ -146,8 +146,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-warning border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">Estágios Cancelados</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-warning text-uppercase mb-1">Estágios Cancelados</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $cancellations->sum('total') }}
                             </div>
                         </div>
@@ -308,12 +308,12 @@
         <div class="tab-pane fade" id="acompanhamento" role="tabpanel" aria-labelledby="tab-acompanhamento">
 
             {{-- KPIs Acompanhamento --}}
-            <div class="row m-0 mb-4">
+            <div class="row m-0">
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-success border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Concluídos no Prazo</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-success text-uppercase mb-1">Concluídos no Prazo</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $completionOnTime['percent'] }}%
                             </div>
                             <small class="text-muted">{{ $completionOnTime['on_time'] }} de {{ $completionOnTime['total'] }} estágios</small>
@@ -323,8 +323,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-primary border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Total Concluídos</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">Total Concluídos</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $completionOnTime['total'] }}
                             </div>
                         </div>
@@ -333,8 +333,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-danger border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">Concluídos Fora do Prazo</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-danger text-uppercase mb-1">Concluídos Fora do Prazo</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $completionOnTime['late'] }}
                             </div>
                         </div>
@@ -343,8 +343,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Total de Aditivos</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-info text-uppercase mb-1">Total de Aditivos</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $amendmentsCount }}
                             </div>
                         </div>
@@ -405,12 +405,12 @@
         <div class="tab-pane fade" id="desempenho" role="tabpanel" aria-labelledby="tab-desempenho">
 
             {{-- KPIs Desempenho --}}
-            <div class="row m-0 mb-4">
+            <div class="row m-0">
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-primary border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Média Geral</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">Média Geral</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['avg'] !== null ? $globalGradeMetrics['avg'] : '—' }}
                             </div>
                         </div>
@@ -419,8 +419,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-success border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Nota Máxima</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-success text-uppercase mb-1">Nota Máxima</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['max'] !== null ? $globalGradeMetrics['max'] : '—' }}
                             </div>
                         </div>
@@ -429,8 +429,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-danger border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">Nota Mínima</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-danger text-uppercase mb-1">Nota Mínima</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['min'] !== null ? $globalGradeMetrics['min'] : '—' }}
                             </div>
                         </div>
@@ -439,8 +439,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Total Avaliados</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-info text-uppercase mb-1">Total Avaliados</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['total'] }}
                             </div>
                         </div>

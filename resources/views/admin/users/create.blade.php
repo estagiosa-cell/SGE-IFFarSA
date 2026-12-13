@@ -4,13 +4,13 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Cadastrar Usuário</h2>
             <x-ui.back-button url="{{ route('admin.users.index') }}" />
         </div>
 
         {{-- Cadastro normal --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-body">
                 <form class="needs-validation" action="{{ route('admin.users.store') }}" method="POST" novalidate>
                     @csrf
@@ -65,7 +65,7 @@
         @endif
 
         {{-- Cadastro em massa --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-body bg-light">
                 <div class="alert alert-info mb-3">
                     <strong>Cadastro em massa:</strong> Para cadastrar vários orientadores de uma só vez, faça o

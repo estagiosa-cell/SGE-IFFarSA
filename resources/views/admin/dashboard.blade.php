@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Dashboard</h2>
             <form method="POST" action="{{ route('admin.sync.data') }}" class="d-inline">
                 @csrf
@@ -15,21 +15,21 @@
         </div>
 
         {{-- Estatísticas Gerais --}}
-        <div class="row m-0 mb-4">
+        <div class="row g-3 mb-3">
             {{-- Total de Estágios --}}
-            <div class="col-xl-4 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6">
                 <div class="card border-start border-primary border-4 shadow h-100 py-2">
                     <div class="card-body">
-                        <div class="row m-0 no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                        <div class="row g-0 align-items-center">
+                            <div class="col me-2">
+                                <div class="small fw-bold text-primary text-uppercase mb-1">
                                     Total de Estágios
                                 </div>
-                                <div class="h5 mb-0 fw-bold text-gray-800">{{ $totalInternships }}</div>
+                                <div class="h5 mb-0 fw-bold text-body-emphasis">{{ $totalInternships }}</div>
                                 <small class="text-muted">{{ $deletedInternships }} Excluído{{ $deletedInternships != 1 ? 's' : '' }}</small>
                             </div>
                             <div class="col-auto">
-                                <i class="bi bi-briefcase fs-2 text-gray-300"></i>
+                                <i class="bi bi-briefcase fs-2 text-body-tertiary"></i>
                             </div>
                         </div>
                     </div>
@@ -37,19 +37,19 @@
             </div>
 
             {{-- Total de Partes Concedentes --}}
-            <div class="col-xl-4 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6">
                 <div class="card border-start border-success border-4 shadow h-100 py-2">
                     <div class="card-body">
-                        <div class="row m-0 no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                        <div class="row g-0 align-items-center">
+                            <div class="col me-2">
+                                <div class="small fw-bold text-success text-uppercase mb-1">
                                     Partes Concedentes
                                 </div>
-                                <div class="h5 mb-0 fw-bold text-gray-800">{{ $totalCompanies }}</div>
+                                <div class="h5 mb-0 fw-bold text-body-emphasis">{{ $totalCompanies }}</div>
                                 <small class="text-muted">{{ $deletedCompanies }} Excluída{{ $deletedCompanies != 1 ? 's' : '' }} | {{ $activeCompanies }} com estágio{{ $activeCompanies != 1 ? 's' : '' }} ativo{{ $activeCompanies != 1 ? 's' : '' }}</small>
                             </div>
                             <div class="col-auto">
-                                <i class="bi bi-building fs-2 text-gray-300"></i>
+                                <i class="bi bi-building fs-2 text-body-tertiary"></i>
                             </div>
                         </div>
                     </div>
@@ -57,19 +57,19 @@
             </div>
 
             {{-- Total de Usuários --}}
-            <div class="col-xl-4 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6">
                 <div class="card border-start border-info border-4 shadow h-100 py-2">
                     <div class="card-body">
-                        <div class="row m-0 no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs fw-bold text-info text-uppercase mb-1">
+                        <div class="row g-0 align-items-center">
+                            <div class="col me-2">
+                                <div class="small fw-bold text-info text-uppercase mb-1">
                                     Total de Usuários
                                 </div>
-                                <div class="h5 mb-0 fw-bold text-gray-800">{{ $totalUsers }}</div>
+                                <div class="h5 mb-0 fw-bold text-body-emphasis">{{ $totalUsers }}</div>
                                 <small class="text-muted">{{ $deletedUsers }} Excluído{{ $deletedUsers != 1 ? 's' : '' }}</small>
                             </div>
                             <div class="col-auto">
-                                <i class="bi bi-people fs-2 text-gray-300"></i>
+                                <i class="bi bi-people fs-2 text-body-tertiary"></i>
                             </div>
                         </div>
                     </div>
@@ -77,19 +77,19 @@
             </div>
 
             {{-- Total de Cursos --}}
-            <div class="col-xl-4 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6">
                 <div class="card border-start border-warning border-4 shadow h-100 py-2">
                     <div class="card-body">
-                        <div class="row m-0 no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                        <div class="row g-0 align-items-center">
+                            <div class="col me-2">
+                                <div class="small fw-bold text-warning text-uppercase mb-1">
                                     Total de Cursos
                                 </div>
-                                <div class="h5 mb-0 fw-bold text-gray-800">{{ $totalCourses }}</div>
+                                <div class="h5 mb-0 fw-bold text-body-emphasis">{{ $totalCourses }}</div>
                                 <small class="text-muted">{{ $deletedCourses }} Excluído{{ $deletedCourses != 1 ? 's' : '' }}</small>
                             </div>
                             <div class="col-auto">
-                                <i class="bi bi-book fs-2 text-gray-300"></i>
+                                <i class="bi bi-book fs-2 text-body-tertiary"></i>
                             </div>
                         </div>
                     </div>
@@ -97,19 +97,19 @@
             </div>
 
             {{-- Total de Avaliações do Supervisor --}}
-            <div class="col-xl-4 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6">
                 <div class="card border-start border-secondary border-4 shadow h-100 py-2">
                     <div class="card-body">
-                        <div class="row m-0 no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs fw-bold text-secondary text-uppercase mb-1">
+                        <div class="row g-0 align-items-center">
+                            <div class="col me-2">
+                                <div class="small fw-bold text-secondary text-uppercase mb-1">
                                     Avaliações do Supervisor
                                 </div>
-                                <div class="h5 mb-0 fw-bold text-gray-800">{{ $totalEvaluations }}</div>
+                                <div class="h5 mb-0 fw-bold text-body-emphasis">{{ $totalEvaluations }}</div>
                                 <small class="text-muted">{{ $deletedEvaluations }} Excluída{{ $deletedEvaluations != 1 ? 's' : '' }}</small>
                             </div>
                             <div class="col-auto">
-                                <i class="bi bi-clipboard-check fs-2 text-gray-300"></i>
+                                <i class="bi bi-clipboard-check fs-2 text-body-tertiary"></i>
                             </div>
                         </div>
                     </div>
@@ -117,19 +117,19 @@
             </div>
 
             {{-- Total de Estágios Aditivados --}}
-            <div class="col-xl-4 col-md-6 mb-3">
+            <div class="col-xl-4 col-md-6">
                 <div class="card border-start border-dark border-4 shadow h-100 py-2">
                     <div class="card-body">
-                        <div class="row m-0 no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs fw-bold text-dark text-uppercase mb-1">
+                        <div class="row g-0 align-items-center">
+                            <div class="col me-2">
+                                <div class="small fw-bold text-dark text-uppercase mb-1">
                                     Estágios Aditivados
                                 </div>
-                                <div class="h5 mb-0 fw-bold text-gray-800">{{ $totalInternshipsWithAmendments }}</div>
+                                <div class="h5 mb-0 fw-bold text-body-emphasis">{{ $totalInternshipsWithAmendments }}</div>
                                 <small class="text-muted">Total de {{ $totalActiveAmendments }} aditivo{{ $totalActiveAmendments != 1 ? 's' : '' }}</small>
                             </div>
                             <div class="col-auto">
-                                <i class="bi bi-file-earmark-plus fs-2 text-gray-300"></i>
+                                <i class="bi bi-file-earmark-plus fs-2 text-body-tertiary"></i>
                             </div>
                         </div>
                     </div>
@@ -138,10 +138,10 @@
         </div>
 
         {{-- Gráficos e estatísticas detalhadas --}}
-        <div class="row m-0 mb-4">
+        <div class="row g-3 mb-3">
             {{-- Estágios por Status --}}
             <div class="col-xl-8 col-lg-7">
-                <div class="card shadow mb-4">
+                <div class="card shadow h-100">
                     <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
                         <h6 class="m-0 fw-bold text-primary">Estágios por Status</h6>
                     </div>
@@ -220,7 +220,7 @@
 
             {{-- Usuários por Tipo --}}
             <div class="col-xl-4 col-lg-5">
-                <div class="card shadow mb-4">
+                <div class="card shadow h-100">
                     <div class="card-header bg-light py-2">
                         <h6 class="m-0 fw-bold text-primary">Usuários por Tipo</h6>
                     </div>
