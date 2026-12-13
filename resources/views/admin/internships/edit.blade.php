@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Editar Estágio - {{ $internship->student_name }}</h2>
             <div class="d-flex gap-2">
                 @if($internship->status->value !== 'Cancelado')
@@ -19,7 +19,7 @@
         </div>
 
         {{-- Geração de Documentos --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-header bg-primary text-white py-2">
                 <h5 class="mb-0">
                     <i class="bi bi-file-earmark-text me-2"></i>Geração de Documentos
@@ -63,58 +63,6 @@
             </div>
         </div>
 
-        {{-- Histórico de Alterações --}}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-primary fw-bold">
-                    <i class="bi bi-clock-history me-2"></i>Histórico de Alterações
-                </h5>
-                <span class="badge bg-secondary">{{ $activities->count() }} Registros</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
-                    @forelse($activities as $activity)
-                        <div class="list-group-item py-3">
-                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
-                                <div class="d-flex align-items-center gap-2">
-                                    @if($activity->description === 'Documento gerado')
-                                        <i class="bi bi-file-earmark-text text-info me-1"></i>
-                                    @elseif($activity->description === 'Estágio cancelado com motivo' || $activity->description === 'deleted')
-                                        <i class="bi bi-x-circle text-danger me-1"></i>
-                                    @elseif($activity->description === 'created')
-                                        <i class="bi bi-plus-circle text-success me-1"></i>
-                                    @else
-                                        <i class="bi bi-pencil-square text-primary me-1"></i>
-                                    @endif
-                                    <h6 class="mb-0 fw-bold text-dark">{{ ucfirst($activity->description) }}</h6>
-                                </div>
-                                <small class="text-muted" title="{{ $activity->created_at->format('d/m/Y H:i') }}">
-                                    <i class="bi bi-clock me-1"></i>{{ $activity->created_at->diffForHumans() }}
-                                </small>
-                            </div>
-                            <div class="ps-4 ms-2 small text-muted">
-                                <span class="fw-semibold">Por:</span> {{ $activity->causer ? $activity->causer->name : 'Sistema' }}
-                                @if($activity->properties->isNotEmpty())
-                                    <div class="bg-light p-2 rounded border mt-2">
-                                        @foreach($activity->properties as $key => $value)
-                                            <div class="text-truncate">
-                                                <strong>{{ $key }}:</strong> 
-                                                {{ is_array($value) ? json_encode($value) : $value }}
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    @empty
-                        <div class="list-group-item text-center text-muted py-4">
-                            <i class="bi bi-info-circle me-1"></i> Nenhum histórico registrado para este estágio.
-                        </div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-
         <form action="{{ route('admin.internships.update', $internship->id) }}" method="POST" class="needs-validation"
             novalidate>
             @csrf
@@ -125,7 +73,7 @@
                 <x-ui.accordion-item id="collapseSystem" title="Informações do Sistema" icon="bi-info-circle" show="true">
                     <div class="row m-0">
                         <div class="col-md-6 mb-3">
-                            <x-form.select name="advisor_id" label="Orientador *" required>
+                            <x-form.select name="advisor_id" label="Orientador *" searchable search-placeholder="Buscar orientador…" required>
                                 <option value="" disabled>Selecione o orientador</option>
                                 @foreach ($advisors as $advisor)
                                     <option value="{{ $advisor->id }}"
@@ -222,11 +170,14 @@
                     {{-- Endereço do Aluno --}}
                     <h6 class="mb-3 mt-4 border-bottom pb-2">Endereço</h6>
                     <div class="row m-0">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-6 mb-3">
                             <x-form.input name="student_address_street" value="{{ $internship->student_address_street }}" label="Rua *" placeholder="Rua" required />
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-2 mb-3">
                             <x-form.input name="student_address_number" value="{{ $internship->student_address_number }}" label="Número *" placeholder="Número" required />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <x-form.input name="student_address_complement" value="{{ $internship->student_address_complement }}" label="Complemento" placeholder="Ex: Apto 201, Casa B" />
                         </div>
                     </div>
                     <div class="row m-0">
@@ -239,7 +190,7 @@
                     </div>
                     <div class="row m-0">
                         <div class="col-md-6 mb-3">
-                            <x-form.select name="student_address_state" label="Estado *" required>
+                            <x-form.select name="student_address_state" label="Estado *" searchable search-placeholder="Buscar estado…" required>
                                 <option value="" disabled>Selecione o estado</option>
                                 @foreach (['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as $state)
                                     <option value="{{ $state }}"
@@ -340,11 +291,14 @@
                     {{-- Endereço da Empresa --}}
                     <h6 class="mb-3 mt-4 border-bottom pb-2">Endereço</h6>
                     <div class="row m-0">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-6 mb-3">
                             <x-form.input name="company_address_street" value="{{ $internship->company_address_street }}" label="Rua" placeholder="Rua" />
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-2 mb-3">
                             <x-form.input name="company_address_number" value="{{ $internship->company_address_number }}" label="Número" placeholder="Número" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <x-form.input name="company_address_complement" value="{{ $internship->company_address_complement }}" label="Complemento" placeholder="Ex: Sala 201, Bloco B" />
                         </div>
                     </div>
                     <div class="row m-0">
@@ -357,7 +311,7 @@
                     </div>
                     <div class="row m-0">
                         <div class="col-md-6 mb-3">
-                            <x-form.select name="company_address_state" label="Estado">
+                            <x-form.select name="company_address_state" label="Estado" searchable search-placeholder="Buscar estado…">
                                 <option value="" disabled selected>Selecione o estado</option>
                                 @foreach (['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as $state)
                                     <option value="{{ $state }}"
@@ -419,13 +373,13 @@
                             <x-form.input name="internship_type_name" value="{{ $internship->internship_type_name }}" label="Tipo de Estágio *" placeholder="Tipo de estágio" required />
                         </div>
                         <div class="col-md-2 mb-3">
-                            <x-form.input type="number" name="internship_type_weight" value="{{ $internship->internship_type_weight }}" label="Peso da Concedente" min="1" max="10" step="1" />
+                            <x-form.input type="number" name="internship_type_weight" value="{{ $internship->internship_type_weight }}" label="Peso da Concedente" min="0" max="10" step="1" />
                         </div>
                         <div class="col-md-2 mb-3">
-                            <x-form.input type="number" name="report_weight" value="{{ $internship->report_weight }}" label="Peso do Relatório" min="1" max="10" step="1" />
+                            <x-form.input type="number" name="report_weight" value="{{ $internship->report_weight }}" label="Peso do Relatório" min="0" max="10" step="1" />
                         </div>
                         <div class="col-md-2 mb-3">
-                            <x-form.input type="number" name="presentation_weight" value="{{ $internship->presentation_weight }}" label="Peso da Apresentação" min="1" max="10" step="1" />
+                            <x-form.input type="number" name="presentation_weight" value="{{ $internship->presentation_weight }}" label="Peso da Apresentação" min="0" max="10" step="1" />
                         </div>
                         <div class="col-md-2 mb-3">
                             <x-form.input name="internship_sector" value="{{ $internship->internship_sector }}" label="Setor" placeholder="Setor" />
@@ -747,7 +701,7 @@
             </div>
 
             {{-- Botões de Ação --}}
-            <div class="card border-0 shadow-sm mb-4">
+            <div class="card border-0 shadow-sm mb-3">
                 <div class="card-body">
                     <div class="d-flex justify-content-between">
                         <a href="{{ route('admin.internships.index') }}" class="btn btn-secondary">
@@ -768,6 +722,58 @@
                 </div>
             </div>
         </form>
+
+        {{-- Histórico de Alterações --}}
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-primary fw-bold">
+                    <i class="bi bi-clock-history me-2"></i>Histórico de Alterações
+                </h5>
+                <span class="badge bg-secondary">{{ $activities->count() }} Registros</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                    @forelse($activities as $activity)
+                        <div class="list-group-item py-3">
+                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                <div class="d-flex align-items-center gap-2">
+                                    @if($activity->description === 'Documento gerado')
+                                        <i class="bi bi-file-earmark-text text-info me-1"></i>
+                                    @elseif($activity->description === 'Estágio cancelado com motivo' || $activity->description === 'deleted')
+                                        <i class="bi bi-x-circle text-danger me-1"></i>
+                                    @elseif($activity->description === 'created')
+                                        <i class="bi bi-plus-circle text-success me-1"></i>
+                                    @else
+                                        <i class="bi bi-pencil-square text-primary me-1"></i>
+                                    @endif
+                                    <h6 class="mb-0 fw-bold text-dark">{{ ucfirst($activity->description) }}</h6>
+                                </div>
+                                <small class="text-muted" title="{{ $activity->created_at->format('d/m/Y H:i') }}">
+                                    <i class="bi bi-clock me-1"></i>{{ $activity->created_at->diffForHumans() }}
+                                </small>
+                            </div>
+                            <div class="ps-4 ms-2 small text-muted">
+                                <span class="fw-semibold">Por:</span> {{ $activity->causer ? $activity->causer->name : 'Sistema' }}
+                                @if($activity->properties->isNotEmpty())
+                                    <div class="bg-light p-2 rounded border mt-2">
+                                        @foreach($activity->properties as $key => $value)
+                                            <div class="text-truncate">
+                                                <strong>{{ $key }}:</strong> 
+                                                {{ is_array($value) ? json_encode($value) : $value }}
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <div class="list-group-item text-center text-muted py-4">
+                            <i class="bi bi-info-circle me-1"></i> Nenhum histórico registrado para este estágio.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
 
 
 
@@ -908,7 +914,8 @@
                     setVal('field_of_activity', selectedCompany.field_of_activity);
                     setVal('company_address_street', selectedCompany.address_street);
                     setVal('company_address_number', selectedCompany.address_number);
-                                            setVal('company_address_neighborhood', selectedCompany.address_neighborhood);
+                    setVal('company_address_complement', selectedCompany.address_complement);
+                    setVal('company_address_neighborhood', selectedCompany.address_neighborhood);
                     setVal('company_address_city', selectedCompany.address_city);
                     setVal('company_address_state', selectedCompany.address_state);
                     setVal('company_address_zip', selectedCompany.address_zip);
@@ -1217,8 +1224,19 @@
                         <div class="modal-body">
                             <p>Você está prestes a cancelar este estágio. Esta ação alterará o status do estágio para "Cancelado".</p>
                             <div class="mb-3">
-                                <label for="motivo_cancelamento" class="form-label fw-bold">Motivo do Cancelamento (Opcional)</label>
-                                <textarea class="form-control" id="motivo_cancelamento" name="motivo_cancelamento" rows="3" placeholder="Insira o motivo pelo qual o estágio está sendo cancelado..."></textarea>
+                                <x-form.select-create
+                                    name="motivo_cancelamento"
+                                    id="motivo_cancelamento"
+                                    label="Motivo do Cancelamento (Opcional)"
+                                    label-class="form-label fw-bold"
+                                    :options="$cancellationReasons ?? []"
+                                    placeholder="Selecione um motivo existente ou digite um novo..."
+                                    search-placeholder="Buscar ou digitar um novo motivo…"
+                                    :maxlength="500"
+                                />
+                                <div class="form-text">
+                                    Escolha um motivo já cadastrado para agrupá-lo corretamente nos relatórios, ou digite um novo.
+                                </div>
                             </div>
                         </div>
                         <div class="modal-footer">

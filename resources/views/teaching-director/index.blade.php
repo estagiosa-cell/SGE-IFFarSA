@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Consulta de Estágios</h2>
         </div>
 
@@ -43,7 +43,7 @@
                             {{-- Filtro por curso --}}
                             <div class="col-md-6 col-lg-2">
                                 <label for="course_id" class="form-label mb-0 small">Curso</label>
-                                <select class="form-select form-select-sm" id="course_id" name="course_id">
+                                <select class="form-select form-select-sm" id="course_id" name="course_id" data-searchable-select data-search-placeholder="Buscar curso…">
                                     <option value="">Todos</option>
                                     @foreach ($courses as $course)
                                         <option value="{{ $course->id }}"
@@ -57,7 +57,7 @@
                             {{-- Filtro por orientador --}}
                             <div class="col-md-6 col-lg-2">
                                 <label for="advisor_id" class="form-label mb-0 small">Orientador</label>
-                                <select class="form-select form-select-sm" id="advisor_id" name="advisor_id">
+                                <select class="form-select form-select-sm" id="advisor_id" name="advisor_id" data-searchable-select data-search-placeholder="Buscar orientador…">
                                     <option value="">Todos</option>
                                     @foreach ($advisors as $advisor)
                                         <option value="{{ $advisor->id }}"

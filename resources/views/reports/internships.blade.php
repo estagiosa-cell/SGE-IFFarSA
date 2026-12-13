@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Exportar Dados de Estágios</h2>
         </div>
 
@@ -19,7 +19,7 @@
                             <div class="col-md-4 mb-3">
                                 <div class="form-floating">
                                     <select class="form-select @error('course_id') is-invalid @enderror" id="course_id"
-                                        name="course_id" required>
+                                        name="course_id" data-searchable-select data-search-placeholder="Buscar curso…" required>
                                         <option value="all_courses" selected>
                                             @can('is-admin')
                                                 Todos os Cursos

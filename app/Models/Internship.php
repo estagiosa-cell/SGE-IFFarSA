@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InternshipStatus;
 use App\Traits\Searchable;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,8 @@ class Internship extends Model
     use HasActivity;
     use Searchable;
     use SoftDeletes;
+
+    public const MINIMUM_AGE_YEARS = 16;
 
     /**
      * Configura as opções de log de atividade para o Spatie ActivityLog.
@@ -63,6 +66,7 @@ class Internship extends Model
         'student_phone',
         'student_address_street',
         'student_address_number',
+        'student_address_complement',
         'student_address_neighborhood',
         'student_address_city',
         'student_address_state',
@@ -75,6 +79,7 @@ class Internship extends Model
         'company_email',
         'company_address_street',
         'company_address_number',
+        'company_address_complement',
         'company_address_neighborhood',
         'company_address_city',
         'company_address_state',
@@ -412,10 +417,14 @@ class Internship extends Model
             return null;
         }
 
+        $supervisorWeight = (int) $this->valueFor('internship_type_weight', $data);
+        $reportWeight = (int) $this->valueFor('report_weight', $data);
+        $presentationWeight = (int) $this->valueFor('presentation_weight', $data);
+
         $grades = [
-            $this->valueFor('evaluation_grade', $data),
-            $this->valueFor('report_grade', $data),
-            $this->valueFor('presentation_grade', $data),
+            $supervisorWeight === 0 ? 0.0 : $this->valueFor('evaluation_grade', $data),
+            $reportWeight === 0 ? 0.0 : $this->valueFor('report_grade', $data),
+            $presentationWeight === 0 ? 0.0 : $this->valueFor('presentation_grade', $data),
         ];
 
         if (in_array(null, $grades, true)) {
@@ -472,5 +481,21 @@ class Internship extends Model
         }
 
         return $defaults[$value] ?? 0.0;
+    }
+
+    /**
+     * Retorna a primeira data em que o estudante completa a idade mínima legal para estagiar.
+     */
+    public static function minimumStartDateForBirthDate(Carbon $birthDate): Carbon
+    {
+        return $birthDate->copy()->startOfDay()->addYears(self::MINIMUM_AGE_YEARS);
+    }
+
+    /**
+     * Verifica se o estudante terá pelo menos a idade mínima na data de início do estágio.
+     */
+    public static function meetsMinimumAgeAtStart(Carbon $birthDate, Carbon $startDate): bool
+    {
+        return $startDate->copy()->startOfDay()->gte(self::minimumStartDateForBirthDate($birthDate));
     }
 }

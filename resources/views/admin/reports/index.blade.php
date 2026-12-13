@@ -4,7 +4,7 @@
 
 @section('main-content')
 <div class="container-fluid mt-4 mx-1">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h4 mb-0">Relatórios do Sistema</h2>
     </div>
 
@@ -22,7 +22,7 @@
     </div>
 
     <div class="collapse d-md-block" id="filtersCollapse">
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-body py-3">
                 <form method="GET" action="{{ route('admin.reports.index') }}">
                     <div class="row m-0 g-2 align-items-end">
@@ -38,7 +38,7 @@
                         </div>
                         <div class="col-md-3">
                             <label for="course_id" class="form-label mb-0 small">Curso</label>
-                            <select class="form-select form-select-sm" id="course_id" name="course_id">
+                            <select class="form-select form-select-sm" id="course_id" name="course_id" data-searchable-select data-search-placeholder="Buscar curso…">
                                 <option value="">Todos os Cursos</option>
                                 @foreach($courses as $course)
                                     <option value="{{ $course->id }}" {{ request('course_id') == $course->id ? 'selected' : '' }}>
@@ -65,7 +65,7 @@
                                     <i class="bi bi-search"></i> Filtrar
                                 </button>
                                 <a href="{{ route('admin.reports.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar Filtros">
-                                    <i class="bi bi-eraser"></i>
+                                    <i class="bi bi-arrow-clockwise"></i>
                                 </a>
                             </div>
                         </div>
@@ -76,7 +76,7 @@
     </div>
 
     {{-- Tabs de Navegação --}}
-    <ul class="nav nav-tabs mb-4 mx-2 border-bottom-0" id="reportsTab" role="tablist">
+    <ul class="nav nav-tabs mb-3 border-bottom-0" id="reportsTab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active fw-semibold" id="tab-fluxo-doc" data-bs-toggle="tab" data-bs-target="#fluxo-doc" type="button" role="tab" aria-selected="true">
                 <i class="bi bi-file-earmark-check me-1"></i> Fluxo Documental
@@ -112,12 +112,12 @@
         <div class="tab-pane fade show active" id="fluxo-doc" role="tabpanel" aria-labelledby="tab-fluxo-doc">
 
             {{-- KPIs Fluxo Documental --}}
-            <div class="row m-0 mb-4">
+            <div class="row m-0">
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-primary border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Tramitação Média</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">Tramitação Média</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $processingMetrics['avg'] }} <small class="text-muted fs-6">dias</small>
                             </div>
                         </div>
@@ -126,8 +126,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-success border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Encaminhados no Prazo</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-success text-uppercase mb-1">Encaminhados no Prazo</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $onTimeForwarding['percent'] }}%
                             </div>
                         </div>
@@ -136,8 +136,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Tramitação (Mediana)</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-info text-uppercase mb-1">Tramitação (Mediana)</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $processingMetrics['median'] }} <small class="text-muted fs-6">dias</small>
                             </div>
                         </div>
@@ -146,8 +146,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-warning border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">Estágios Cancelados</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-warning text-uppercase mb-1">Estágios Cancelados</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $cancellations->sum('total') }}
                             </div>
                         </div>
@@ -169,8 +169,14 @@
                 </div>
                 <div class="col-lg-6 mb-4">
                     <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-white py-3 border-bottom">
+                        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
                             <h6 class="m-0 fw-bold text-primary">Cancelamentos por Motivo</h6>
+                            @if(($cancellationReasons ?? collect())->isNotEmpty())
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#unifyCancellationReasonsModal">
+                                    <i class="bi bi-arrows-collapse me-1"></i>Unificar motivos
+                                </button>
+                            @endif
                         </div>
                         <div class="card-body">
                             <div id="cancellationsChart" style="width: 100%; height: 350px;"></div>
@@ -308,12 +314,12 @@
         <div class="tab-pane fade" id="acompanhamento" role="tabpanel" aria-labelledby="tab-acompanhamento">
 
             {{-- KPIs Acompanhamento --}}
-            <div class="row m-0 mb-4">
+            <div class="row m-0">
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-success border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Concluídos no Prazo</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-success text-uppercase mb-1">Concluídos no Prazo</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $completionOnTime['percent'] }}%
                             </div>
                             <small class="text-muted">{{ $completionOnTime['on_time'] }} de {{ $completionOnTime['total'] }} estágios</small>
@@ -323,8 +329,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-primary border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Total Concluídos</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">Total Concluídos</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $completionOnTime['total'] }}
                             </div>
                         </div>
@@ -333,8 +339,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-danger border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">Concluídos Fora do Prazo</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-danger text-uppercase mb-1">Concluídos Fora do Prazo</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $completionOnTime['late'] }}
                             </div>
                         </div>
@@ -343,8 +349,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Total de Aditivos</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-info text-uppercase mb-1">Total de Aditivos</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $amendmentsCount }}
                             </div>
                         </div>
@@ -405,12 +411,12 @@
         <div class="tab-pane fade" id="desempenho" role="tabpanel" aria-labelledby="tab-desempenho">
 
             {{-- KPIs Desempenho --}}
-            <div class="row m-0 mb-4">
+            <div class="row m-0">
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-primary border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Média Geral</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-primary text-uppercase mb-1">Média Geral</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['avg'] !== null ? $globalGradeMetrics['avg'] : '—' }}
                             </div>
                         </div>
@@ -419,8 +425,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-success border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Nota Máxima</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-success text-uppercase mb-1">Nota Máxima</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['max'] !== null ? $globalGradeMetrics['max'] : '—' }}
                             </div>
                         </div>
@@ -429,8 +435,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-danger border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">Nota Mínima</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-danger text-uppercase mb-1">Nota Mínima</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['min'] !== null ? $globalGradeMetrics['min'] : '—' }}
                             </div>
                         </div>
@@ -439,8 +445,8 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Total Avaliados</div>
-                            <div class="h5 mb-0 fw-bold text-gray-800">
+                            <div class="small fw-bold text-info text-uppercase mb-1">Total Avaliados</div>
+                            <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $globalGradeMetrics['total'] }}
                             </div>
                         </div>
@@ -694,10 +700,65 @@
             </div>
         </div>
     </div>
+@if(($cancellationReasons ?? collect())->isNotEmpty())
+    <div class="modal fade" id="unifyCancellationReasonsModal" tabindex="-1"
+        aria-labelledby="unifyCancellationReasonsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('admin.reports.cancellations.unify') }}">
+                    @csrf
+                    <input type="hidden" name="start_date" value="{{ request('start_date') }}">
+                    <input type="hidden" name="end_date" value="{{ request('end_date') }}">
+                    <input type="hidden" name="course_id" value="{{ request('course_id') }}">
+                    <input type="hidden" name="status" value="{{ request('status') }}">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="unifyCancellationReasonsModalLabel">
+                            <i class="bi bi-arrows-collapse me-2"></i>Unificar Motivos de Cancelamento
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted small mb-3">
+                            Todos os cancelamentos registrados com o motivo de origem serão atualizados para o motivo final nos relatórios.
+                        </p>
+                        <div class="mb-3">
+                            <label for="source_reason" class="form-label fw-semibold">Motivo de origem *</label>
+                            <select class="form-select" id="source_reason" name="source_reason" data-searchable-select data-search-placeholder="Buscar motivo de origem…" required>
+                                <option value="" disabled hidden selected>Selecione o motivo a substituir...</option>
+                                @foreach($cancellationReasons as $reason)
+                                    <option value="{{ $reason }}">{{ $reason }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <x-form.select-create
+                                name="target_reason"
+                                id="target_reason"
+                                label="Unificar para"
+                                :options="$cancellationReasons"
+                                placeholder="Selecione um motivo existente ou digite o nome final..."
+                                search-placeholder="Buscar ou digitar o nome final…"
+                                :maxlength="500"
+                                required
+                            />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Unificar Motivos
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
 </div>
 @endsection
 
 @push('scripts')
+@vite(['resources/js/echarts.js'])
 <script>
     const initReportsDashboard = function () {
         // Resize em todos os charts ao trocar de aba

@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">Gerenciar Tipos de Estágio</h2>
             <div class="d-flex gap-2">
                 <a href="{{ route('admin.internship-types.index', array_merge(request()->except('show_deleted'), ['show_deleted' => $showDeleted ? 0 : 1])) }}"
@@ -44,7 +44,7 @@
 
                             <div class="col-md-3 col-lg-3">
                                 <label for="course_id" class="form-label mb-0 small">Curso</label>
-                                <select class="form-select form-select-sm" id="course_id" name="course_id">
+                                <select class="form-select form-select-sm" id="course_id" name="course_id" data-searchable-select data-search-placeholder="Buscar curso…">
                                     <option value="">Todos os Cursos</option>
                                     @foreach ($courses as $course)
                                         <option value="{{ $course->id }}"
@@ -103,6 +103,7 @@
                             <div class="col-md-3 fw-bold text-dark">{{ $type->name }}</div>
                             <div class="col-md-2 small text-muted">
                                 <strong>Carga horária:</strong> {{ $type->required_hours }}h
+                                <div><strong>Dias extras:</strong> {{ $type->safety_margin_days ?? 7 }}d</div>
                             </div>
                             <div class="col-md-2 small text-muted">
                                 <strong>Peso:</strong> {{ $type->weight }}

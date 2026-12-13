@@ -4,7 +4,7 @@
 
 @section('main-content')
     <div class="container-fluid mt-4 mx-1">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 mb-0">
                 @if (auth()->user()->can('is-coordenador'))
                     Estágios do Curso
@@ -64,7 +64,7 @@
                             @if (auth()->user()->can('is-coordenador'))
                                 <div class="col-md-3">
                                     <label for="course_id" class="form-label mb-0 small">Curso</label>
-                                    <select class="form-select form-select-sm" id="course_id" name="course_id">
+                                    <select class="form-select form-select-sm" id="course_id" name="course_id" data-searchable-select data-search-placeholder="Buscar curso…">
                                         <option value="">Todos</option>
                                         @foreach ($courses as $course)
                                             <option value="{{ $course->id }}"
@@ -76,7 +76,7 @@
                                 </div>
                                 <div class="col-md-3">
                                     <label for="advisor" class="form-label mb-0 small">Orientador</label>
-                                    <select class="form-select form-select-sm" id="advisor" name="advisor">
+                                    <select class="form-select form-select-sm" id="advisor" name="advisor" data-searchable-select data-search-placeholder="Buscar orientador…">
                                         <option value="">Todos</option>
                                         @foreach ($advisors as $advisor)
                                             <option value="{{ $advisor->id }}"
@@ -201,7 +201,7 @@
                                             <i class="bi bi-award-fill me-1 text-warning"></i>
                                             @if (auth()->user()->can('updateAdvisorGrades', $internship))
                                                 <strong>Concedente:</strong>
-                                                <span>{{ $internship->evaluation_grade !== null ? number_format((float) $internship->evaluation_grade, 1, ',', '.') : 'Pendente' }}/{{ number_format((float) $internship->internship_type_weight, 1, ',', '.') }}</span>
+                                                <span>{{ $internship->evaluation_grade !== null ? number_format((float) $internship->evaluation_grade, 1, ',', '.') : ((int) $internship->internship_type_weight === 0 && $internship->internship_type_weight !== null ? 'Dispensado' : 'Pendente') }}/{{ number_format((float) $internship->internship_type_weight, 1, ',', '.') }}</span>
                                             @else
                                                 <strong>Nota consolidada:</strong>
                                                 <span>{{ $internship->consolidated_grade !== null ? number_format((float) $internship->consolidated_grade, 1, ',', '.') . '/10,0' : 'Pendente' }}</span>
@@ -211,12 +211,12 @@
                                             <div class="mb-1">
                                                 <i class="bi bi-file-earmark-text me-1"></i>
                                                 <strong>Relatório:</strong>
-                                                <span>{{ $internship->report_grade !== null ? number_format((float) $internship->report_grade, 1, ',', '.') : 'Pendente' }}/{{ $internship->report_weight !== null ? number_format((float) $internship->report_weight, 1, ',', '.') : 'N/D' }}</span>
+                                                <span>{{ $internship->report_grade !== null ? number_format((float) $internship->report_grade, 1, ',', '.') : ((int) $internship->report_weight === 0 && $internship->report_weight !== null ? 'Dispensado' : 'Pendente') }}/{{ $internship->report_weight !== null ? number_format((float) $internship->report_weight, 1, ',', '.') : 'N/D' }}</span>
                                             </div>
                                             <div class="mb-1">
                                                 <i class="bi bi-easel me-1"></i>
                                                 <strong>Apresentação:</strong>
-                                                <span>{{ $internship->presentation_grade !== null ? number_format((float) $internship->presentation_grade, 1, ',', '.') : 'Pendente' }}/{{ $internship->presentation_weight !== null ? number_format((float) $internship->presentation_weight, 1, ',', '.') : 'N/D' }}</span>
+                                                <span>{{ $internship->presentation_grade !== null ? number_format((float) $internship->presentation_grade, 1, ',', '.') : ((int) $internship->presentation_weight === 0 && $internship->presentation_weight !== null ? 'Dispensado' : 'Pendente') }}/{{ $internship->presentation_weight !== null ? number_format((float) $internship->presentation_weight, 1, ',', '.') : 'N/D' }}</span>
                                             </div>
                                             <div class="mb-1">
                                                 <i class="bi bi-calculator me-1"></i>

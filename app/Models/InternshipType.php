@@ -26,6 +26,7 @@ class InternshipType extends Model
     protected $fillable = [
         'name',
         'required_hours',
+        'safety_margin_days',
         'weight',
         'report_weight',
         'presentation_weight',
@@ -43,6 +44,7 @@ class InternshipType extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'safety_margin_days' => 'integer',
         'weight' => 'integer',
         'report_weight' => 'integer',
         'presentation_weight' => 'integer',
