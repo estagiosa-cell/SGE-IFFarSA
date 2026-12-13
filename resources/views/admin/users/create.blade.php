@@ -29,7 +29,7 @@
                     {{-- Papel --}}
                     <div class="mb-3">
                         <x-form.select name="role" icon="bi-person-badge" label="Papel *" required feedback="O campo papel é obrigatório.">
-                            <option value="">Selecione o papel</option>
+                            <option value="" disabled hidden {{ old('role') ? '' : 'selected' }}>Selecione o papel</option>
                             @foreach ($roles as $role)
                                 <option value="{{ $role->value }}" {{ old('role') == $role->value ? 'selected' : '' }}>
                                     {{ $role->label() ?? $role->value }}

@@ -73,7 +73,7 @@
                 <x-ui.accordion-item id="collapseSystem" title="Informações do Sistema" icon="bi-info-circle" show="true">
                     <div class="row m-0">
                         <div class="col-md-6 mb-3">
-                            <x-form.select name="advisor_id" label="Orientador *" required>
+                            <x-form.select name="advisor_id" label="Orientador *" searchable search-placeholder="Buscar orientador…" required>
                                 <option value="" disabled>Selecione o orientador</option>
                                 @foreach ($advisors as $advisor)
                                     <option value="{{ $advisor->id }}"
@@ -190,7 +190,7 @@
                     </div>
                     <div class="row m-0">
                         <div class="col-md-6 mb-3">
-                            <x-form.select name="student_address_state" label="Estado *" required>
+                            <x-form.select name="student_address_state" label="Estado *" searchable search-placeholder="Buscar estado…" required>
                                 <option value="" disabled>Selecione o estado</option>
                                 @foreach (['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as $state)
                                     <option value="{{ $state }}"
@@ -311,7 +311,7 @@
                     </div>
                     <div class="row m-0">
                         <div class="col-md-6 mb-3">
-                            <x-form.select name="company_address_state" label="Estado">
+                            <x-form.select name="company_address_state" label="Estado" searchable search-placeholder="Buscar estado…">
                                 <option value="" disabled selected>Selecione o estado</option>
                                 @foreach (['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as $state)
                                     <option value="{{ $state }}"
@@ -1224,8 +1224,19 @@
                         <div class="modal-body">
                             <p>Você está prestes a cancelar este estágio. Esta ação alterará o status do estágio para "Cancelado".</p>
                             <div class="mb-3">
-                                <label for="motivo_cancelamento" class="form-label fw-bold">Motivo do Cancelamento (Opcional)</label>
-                                <textarea class="form-control" id="motivo_cancelamento" name="motivo_cancelamento" rows="3" placeholder="Insira o motivo pelo qual o estágio está sendo cancelado..."></textarea>
+                                <x-form.select-create
+                                    name="motivo_cancelamento"
+                                    id="motivo_cancelamento"
+                                    label="Motivo do Cancelamento (Opcional)"
+                                    label-class="form-label fw-bold"
+                                    :options="$cancellationReasons ?? []"
+                                    placeholder="Selecione um motivo existente ou digite um novo..."
+                                    search-placeholder="Buscar ou digitar um novo motivo…"
+                                    :maxlength="500"
+                                />
+                                <div class="form-text">
+                                    Escolha um motivo já cadastrado para agrupá-lo corretamente nos relatórios, ou digite um novo.
+                                </div>
                             </div>
                         </div>
                         <div class="modal-footer">

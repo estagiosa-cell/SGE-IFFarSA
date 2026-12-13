@@ -72,8 +72,8 @@
                         <div class="col-md-4 mb-3">
                             <div class="form-floating">
                                 <select class="form-select @error('course_id') is-invalid @enderror" id="course_id"
-                                    name="course_id" required>
-                                    <option value="">Selecione o curso</option>
+                                    name="course_id" data-searchable-select data-search-placeholder="Buscar curso…" required>
+                                    <option value="" disabled hidden {{ old('course_id', $internshipType->course_id) ? '' : 'selected' }}>Selecione o curso</option>
                                     @foreach ($courses as $course)
                                         <option value="{{ $course->id }}"
                                             {{ old('course_id', $internshipType->course_id) == $course->id ? 'selected' : '' }}>
@@ -130,31 +130,6 @@
                                 @else
                                     <div class="invalid-feedback">Informe o peso da apresentação.</div>
                                 @enderror
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Informações adicionais --}}
-                    <div class="row m-0 mb-3">
-                        <div class="col-md-6">
-                            <div class="card bg-light">
-                                <div class="card-body py-2">
-                                    <small class="text-muted">
-                                        <i class="bi bi-calendar-plus me-1"></i>
-                                        <strong>Criado em:</strong> {{ $internshipType->created_at->format('d/m/Y H:i') }}
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="card bg-light">
-                                <div class="card-body py-2">
-                                    <small class="text-muted">
-                                        <i class="bi bi-pencil-square me-1"></i>
-                                        <strong>Atualizado em:</strong>
-                                        {{ $internshipType->updated_at->format('d/m/Y H:i') }}
-                                    </small>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -222,6 +197,31 @@
                                 @error('unsatisfactory_value')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Informações adicionais --}}
+                    <div class="row m-0 mb-3">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body py-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar-plus me-1"></i>
+                                        <strong>Criado em:</strong> {{ $internshipType->created_at->format('d/m/Y H:i') }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body py-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-pencil-square me-1"></i>
+                                        <strong>Atualizado em:</strong>
+                                        {{ $internshipType->updated_at->format('d/m/Y H:i') }}
+                                    </small>
+                                </div>
                             </div>
                         </div>
                     </div>

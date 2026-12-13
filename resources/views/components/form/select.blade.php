@@ -4,6 +4,8 @@
     'id' => null,
     'icon' => null,
     'feedback' => null,
+    'searchable' => false,
+    'searchPlaceholder' => 'Buscar opção…',
 ])
 
 @php
@@ -13,6 +15,7 @@
 <div class="form-floating">
     <select name="{{ $name }}" 
             id="{{ $inputId }}" 
+            @if($searchable) data-searchable-select data-search-placeholder="{{ $searchPlaceholder }}" @endif
             {{ $attributes->merge(['class' => 'form-select ' . ($errors->has($name) ? 'is-invalid' : '')]) }}>
         {{ $slot }}
     </select>

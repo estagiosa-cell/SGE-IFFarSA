@@ -38,7 +38,7 @@
                         </div>
                         <div class="col-md-3">
                             <label for="course_id" class="form-label mb-0 small">Curso</label>
-                            <select class="form-select form-select-sm" id="course_id" name="course_id">
+                            <select class="form-select form-select-sm" id="course_id" name="course_id" data-searchable-select data-search-placeholder="Buscar curso…">
                                 <option value="">Todos os Cursos</option>
                                 @foreach($courses as $course)
                                     <option value="{{ $course->id }}" {{ request('course_id') == $course->id ? 'selected' : '' }}>
@@ -169,8 +169,14 @@
                 </div>
                 <div class="col-lg-6 mb-4">
                     <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-white py-3 border-bottom">
+                        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
                             <h6 class="m-0 fw-bold text-primary">Cancelamentos por Motivo</h6>
+                            @if(($cancellationReasons ?? collect())->isNotEmpty())
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#unifyCancellationReasonsModal">
+                                    <i class="bi bi-arrows-collapse me-1"></i>Unificar motivos
+                                </button>
+                            @endif
                         </div>
                         <div class="card-body">
                             <div id="cancellationsChart" style="width: 100%; height: 350px;"></div>
@@ -694,10 +700,65 @@
             </div>
         </div>
     </div>
+@if(($cancellationReasons ?? collect())->isNotEmpty())
+    <div class="modal fade" id="unifyCancellationReasonsModal" tabindex="-1"
+        aria-labelledby="unifyCancellationReasonsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('admin.reports.cancellations.unify') }}">
+                    @csrf
+                    <input type="hidden" name="start_date" value="{{ request('start_date') }}">
+                    <input type="hidden" name="end_date" value="{{ request('end_date') }}">
+                    <input type="hidden" name="course_id" value="{{ request('course_id') }}">
+                    <input type="hidden" name="status" value="{{ request('status') }}">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="unifyCancellationReasonsModalLabel">
+                            <i class="bi bi-arrows-collapse me-2"></i>Unificar Motivos de Cancelamento
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted small mb-3">
+                            Todos os cancelamentos registrados com o motivo de origem serão atualizados para o motivo final nos relatórios.
+                        </p>
+                        <div class="mb-3">
+                            <label for="source_reason" class="form-label fw-semibold">Motivo de origem *</label>
+                            <select class="form-select" id="source_reason" name="source_reason" data-searchable-select data-search-placeholder="Buscar motivo de origem…" required>
+                                <option value="" disabled hidden selected>Selecione o motivo a substituir...</option>
+                                @foreach($cancellationReasons as $reason)
+                                    <option value="{{ $reason }}">{{ $reason }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <x-form.select-create
+                                name="target_reason"
+                                id="target_reason"
+                                label="Unificar para"
+                                :options="$cancellationReasons"
+                                placeholder="Selecione um motivo existente ou digite o nome final..."
+                                search-placeholder="Buscar ou digitar o nome final…"
+                                :maxlength="500"
+                                required
+                            />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Unificar Motivos
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
 </div>
 @endsection
 
 @push('scripts')
+@vite(['resources/js/echarts.js'])
 <script>
     const initReportsDashboard = function () {
         // Resize em todos os charts ao trocar de aba

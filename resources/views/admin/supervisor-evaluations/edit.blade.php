@@ -35,8 +35,8 @@
                     @csrf
                     <div class="mb-3">
                         <div class="form-floating">
-                            <select name="internship_id" id="internship_id" class="form-select" required>
-                                <option value="">Selecione um estágio em andamento...</option>
+                            <select name="internship_id" id="internship_id" class="form-select" data-searchable-select data-search-placeholder="Buscar estágio por aluno, curso ou empresa…" required>
+                                <option value="" disabled hidden selected>Selecione um estágio em andamento...</option>
                                 @foreach ($internships as $internship)
                                     <option value="{{ $internship->id }}">
                                         {{ $internship->student_name }} -

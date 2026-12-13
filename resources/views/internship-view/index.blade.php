@@ -64,7 +64,7 @@
                             @if (auth()->user()->can('is-coordenador'))
                                 <div class="col-md-3">
                                     <label for="course_id" class="form-label mb-0 small">Curso</label>
-                                    <select class="form-select form-select-sm" id="course_id" name="course_id">
+                                    <select class="form-select form-select-sm" id="course_id" name="course_id" data-searchable-select data-search-placeholder="Buscar curso…">
                                         <option value="">Todos</option>
                                         @foreach ($courses as $course)
                                             <option value="{{ $course->id }}"
@@ -76,7 +76,7 @@
                                 </div>
                                 <div class="col-md-3">
                                     <label for="advisor" class="form-label mb-0 small">Orientador</label>
-                                    <select class="form-select form-select-sm" id="advisor" name="advisor">
+                                    <select class="form-select form-select-sm" id="advisor" name="advisor" data-searchable-select data-search-placeholder="Buscar orientador…">
                                         <option value="">Todos</option>
                                         @foreach ($advisors as $advisor)
                                             <option value="{{ $advisor->id }}"

@@ -68,8 +68,8 @@
                         <div class="col-md-4 mb-3">
                             <div class="form-floating">
                                 <select class="form-select @error('course_id') is-invalid @enderror" id="course_id"
-                                    name="course_id" required>
-                                    <option value="">Selecione o curso</option>
+                                    name="course_id" data-searchable-select data-search-placeholder="Buscar curso…" required>
+                                    <option value="" disabled hidden {{ old('course_id') ? '' : 'selected' }}>Selecione o curso</option>
                                     @foreach ($courses as $course)
                                         <option value="{{ $course->id }}"
                                             {{ old('course_id') == $course->id ? 'selected' : '' }}>

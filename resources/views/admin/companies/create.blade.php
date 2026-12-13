@@ -82,7 +82,7 @@
                             </div>
                             <div class="row m-0">
                                 <div class="col-md-6 mb-3">
-                                    <x-form.select name="address_state" label="Estado *" required feedback="O campo estado é obrigatório.">
+                                    <x-form.select name="address_state" label="Estado *" searchable search-placeholder="Buscar estado…" required feedback="O campo estado é obrigatório.">
                                         <option value="" disabled selected>Selecione o estado</option>
                                         @foreach (['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as $state)
                                             <option value="{{ $state }}"
