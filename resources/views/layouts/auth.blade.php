@@ -2,27 +2,23 @@
 
 @section('content')
     {{-- Header para telas pequenas --}}
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary d-lg-none shadow-sm sticky-top">
+    <header class="navbar navbar-dark bg-primary d-lg-none shadow-sm sticky-top">
         <div class="container-fluid">
             <button class="navbar-toggler border-0 p-2" type="button" data-bs-toggle="offcanvas"
-                data-bs-target="#sidebarOffcanvas">
-                <i class="bi bi-layout-sidebar-inset fs-5"></i>
+                data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas" aria-label="Abrir menu">
+                <i class="bi bi-layout-sidebar-inset fs-5" aria-hidden="true"></i>
             </button>
-            <span class="navbar-brand fw-bold fs-4 position-absolute start-50 translate-middle-x">
+            <span class="navbar-brand fw-semibold fs-5 position-absolute start-50 translate-middle-x mb-0">
                 SGE-IFFarSA
             </span>
         </div>
-    </nav>
+    </header>
 
-    <div class="container-fluid px-0">
-        <div class="row g-0">
-            <div class="col-lg-2 p-0">
-                <x-sidebar />
-            </div>
+    <div class="sge-shell">
+        <x-sidebar />
 
-            <main class="col-lg-10 p-0 pb-3">
-                @yield('main-content')
-            </main>
-        </div>
+        <main class="sge-main pb-3">
+            @yield('main-content')
+        </main>
     </div>
 @endsection

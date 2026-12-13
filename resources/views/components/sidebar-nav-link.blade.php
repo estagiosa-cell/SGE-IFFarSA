@@ -20,9 +20,10 @@
 
 <li class="nav-item">
     <a class="sge-sidebar-link nav-link {{ $isActive ? 'active' : '' }}"
-        href="{{ $url }}">
+        href="{{ $url }}"
+        @if($isActive) aria-current="page" @endif>
         @if ($icon)
-            <i class="bi bi-{{ $icon }} sge-sidebar-icon"></i>
+            <i class="bi bi-{{ $icon }} sge-sidebar-icon" aria-hidden="true"></i>
         @endif
         <span class="sge-sidebar-label">{{ $slot }}</span>
     </a>
