@@ -191,23 +191,31 @@ class InternshipReportService
     }
 
     /**
-     * Unifica um motivo de cancelamento em outro nos logs de atividade existentes.
+     * Unifica um ou mais motivos de cancelamento em outro nos logs de atividade existentes.
      *
+     * @param  string|array<int, string>  $sourceReasons
      * @return int Quantidade de registros atualizados.
      */
-    public function unifyCancellationReasons(string $sourceReason, string $targetReason): int
+    public function unifyCancellationReasons(string|array $sourceReasons, string $targetReason): int
     {
-        $source = trim($sourceReason);
         $target = trim($targetReason);
+        $sources = collect(is_array($sourceReasons) ? $sourceReasons : [$sourceReasons])
+            ->map(fn (mixed $reason): string => trim((string) $reason))
+            ->filter(fn (string $reason): bool => $reason !== '' && $reason !== $target)
+            ->unique()
+            ->values()
+            ->all();
 
-        if ($source === '' || $target === '' || $source === $target) {
+        if ($target === '' || $sources === []) {
             return 0;
         }
+
+        $placeholders = implode(', ', array_fill(0, count($sources), '?'));
 
         $activities = Activity::query()
             ->where('log_name', 'internships')
             ->where('description', 'Estágio cancelado com motivo')
-            ->whereRaw("TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')) = ?", [$source])
+            ->whereRaw("TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')) IN ({$placeholders})", $sources)
             ->get();
 
         $updated = 0;

@@ -86,35 +86,43 @@ class ReportController extends Controller
     }
 
     /**
-     * Unifica um motivo de cancelamento em outro nos registros de atividade.
+     * Unifica um ou mais motivos de cancelamento em outro nos registros de atividade.
      */
     public function unifyCancellationReasons(Request $request, InternshipReportService $reportService)
     {
         $validated = $request->validate([
-            'source_reason' => ['required', 'string', 'max:500'],
+            'source_reasons' => ['required', 'array', 'min:1'],
+            'source_reasons.*' => ['required', 'string', 'max:500'],
             'target_reason' => ['required', 'string', 'max:500'],
         ], [
-            'source_reason.required' => 'Selecione o motivo que deseja substituir.',
+            'source_reasons.required' => 'Selecione ao menos um motivo que deseja substituir.',
+            'source_reasons.min' => 'Selecione ao menos um motivo que deseja substituir.',
+            'source_reasons.*.required' => 'Os motivos selecionados não podem estar vazios.',
             'target_reason.required' => 'Informe ou selecione o motivo final.',
         ]);
 
-        $source = trim($validated['source_reason']);
         $target = trim($validated['target_reason']);
+        $sources = collect($validated['source_reasons'])
+            ->map(fn (string $reason): string => trim($reason))
+            ->filter(fn (string $reason): bool => $reason !== '' && $reason !== $target)
+            ->unique()
+            ->values()
+            ->all();
 
-        if ($source === $target) {
+        if ($sources === []) {
             return redirect()
                 ->back()
-                ->with('message', 'O motivo de origem e o motivo final devem ser diferentes.')
+                ->with('message', 'Selecione ao menos um motivo de origem diferente do motivo final.')
                 ->with('messageType', 'warning');
         }
 
-        $updated = $reportService->unifyCancellationReasons($source, $target);
+        $updated = $reportService->unifyCancellationReasons($sources, $target);
 
         return redirect()
             ->route('admin.reports.index', $request->only(['start_date', 'end_date', 'course_id', 'status']))
             ->with('message', $updated > 0
                 ? "Motivos unificados com sucesso ({$updated} registro(s) atualizado(s))."
-                : 'Nenhum registro encontrado para o motivo selecionado.')
+                : 'Nenhum registro encontrado para os motivos selecionados.')
             ->with('messageType', $updated > 0 ? 'success' : 'warning');
     }
 }

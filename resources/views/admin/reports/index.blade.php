@@ -695,8 +695,12 @@
                                     </div>
                                 @endforelse
                             </div>
-            <div class="card-footer bg-white py-3 border-top">
-                {{ $globalActivities->links() }}
+                        </div>
+                        <div class="card-footer bg-white py-3 border-top">
+                            {{ $globalActivities->links() }}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -719,25 +723,53 @@
                     </div>
                     <div class="modal-body">
                         <p class="text-muted small mb-3">
-                            Todos os cancelamentos registrados com o motivo de origem serão atualizados para o motivo final nos relatórios.
+                            Selecione um ou mais motivos de origem e informe o novo nome que substituirá todos eles nos relatórios.
                         </p>
                         <div class="mb-3">
-                            <label for="source_reason" class="form-label fw-semibold">Motivo de origem *</label>
-                            <select class="form-select" id="source_reason" name="source_reason" data-searchable-select data-search-placeholder="Buscar motivo de origem…" required>
-                                <option value="" disabled hidden selected>Selecione o motivo a substituir...</option>
-                                @foreach($cancellationReasons as $reason)
-                                    <option value="{{ $reason }}">{{ $reason }}</option>
+                            <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                <label class="form-label fw-semibold mb-0">
+                                    Motivos de origem <span class="text-danger">*</span>
+                                </label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge text-bg-light border" id="unifySelectedCount">0 selecionado(s)</span>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="unifyToggleAllBtn">
+                                        Selecionar todos
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                                <input type="search" class="form-control" id="unifyReasonSearch"
+                                    placeholder="Buscar motivos de origem…" autocomplete="off">
+                            </div>
+                            <div class="border rounded p-2 bg-light-subtle" id="unifyReasonsList"
+                                style="max-height: 210px; overflow-y: auto;">
+                                @foreach($cancellationReasons as $index => $reason)
+                                    <div class="form-check py-1 unify-reason-item" data-reason-text="{{ mb_strtolower($reason) }}">
+                                        <input class="form-check-input unify-reason-checkbox" type="checkbox"
+                                            name="source_reasons[]" value="{{ $reason }}"
+                                            id="source_reason_{{ $index }}">
+                                        <label class="form-check-label w-100" for="source_reason_{{ $index }}">
+                                            {{ $reason }}
+                                        </label>
+                                    </div>
                                 @endforeach
-                            </select>
+                                <div class="text-muted small text-center py-2 d-none" id="unifyNoResults">
+                                    Nenhum motivo encontrado.
+                                </div>
+                            </div>
+                            <div class="text-danger small mt-1 d-none" id="unifyReasonsError">
+                                Selecione ao menos um motivo de origem.
+                            </div>
                         </div>
                         <div class="mb-0">
                             <x-form.select-create
                                 name="target_reason"
                                 id="target_reason"
-                                label="Unificar para"
+                                label="Novo nome (unificar para)"
                                 :options="$cancellationReasons"
-                                placeholder="Selecione um motivo existente ou digite o nome final..."
-                                search-placeholder="Buscar ou digitar o nome final…"
+                                placeholder="Selecione um motivo existente ou digite o novo nome..."
+                                search-placeholder="Buscar ou digitar o novo nome…"
                                 :maxlength="500"
                                 required
                             />
@@ -964,5 +996,88 @@
     }
 
     tryInit();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const modalEl = document.getElementById('unifyCancellationReasonsModal');
+        if (!modalEl) return;
+
+        const form = modalEl.querySelector('form');
+        const searchInput = document.getElementById('unifyReasonSearch');
+        const toggleAllBtn = document.getElementById('unifyToggleAllBtn');
+        const countBadge = document.getElementById('unifySelectedCount');
+        const errorEl = document.getElementById('unifyReasonsError');
+        const noResultsEl = document.getElementById('unifyNoResults');
+        const items = Array.from(modalEl.querySelectorAll('.unify-reason-item'));
+        const checkboxes = Array.from(modalEl.querySelectorAll('.unify-reason-checkbox'));
+
+        const updateState = () => {
+            const checkedCount = checkboxes.filter(cb => cb.checked).length;
+            if (countBadge) {
+                countBadge.textContent = `${checkedCount} selecionado(s)`;
+            }
+            if (checkedCount > 0 && errorEl) {
+                errorEl.classList.add('d-none');
+            }
+            if (toggleAllBtn) {
+                const visibleCheckboxes = items
+                    .filter(item => !item.classList.contains('d-none'))
+                    .map(item => item.querySelector('.unify-reason-checkbox'))
+                    .filter(Boolean);
+                const allVisibleChecked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(cb => cb.checked);
+                toggleAllBtn.textContent = allVisibleChecked ? 'Limpar seleção' : 'Selecionar todos';
+            }
+        };
+
+        checkboxes.forEach(cb => cb.addEventListener('change', updateState));
+
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                const term = searchInput.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                items.forEach(item => {
+                    const text = item.dataset.reasonText || '';
+                    const matches = term === '' || text.includes(term);
+                    item.classList.toggle('d-none', !matches);
+                    if (matches) visibleCount++;
+                });
+
+                if (noResultsEl) {
+                    noResultsEl.classList.toggle('d-none', visibleCount > 0);
+                }
+                updateState();
+            });
+        }
+
+        if (toggleAllBtn) {
+            toggleAllBtn.addEventListener('click', () => {
+                const visibleCheckboxes = items
+                    .filter(item => !item.classList.contains('d-none'))
+                    .map(item => item.querySelector('.unify-reason-checkbox'))
+                    .filter(Boolean);
+                const allChecked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(cb => cb.checked);
+
+                visibleCheckboxes.forEach(cb => {
+                    cb.checked = !allChecked;
+                });
+                updateState();
+            });
+        }
+
+        if (form) {
+            form.addEventListener('submit', (event) => {
+                const anyChecked = checkboxes.some(cb => cb.checked);
+                if (!anyChecked) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (errorEl) {
+                        errorEl.classList.remove('d-none');
+                    }
+                }
+            });
+        }
+
+        updateState();
+    });
 </script>
 @endpush
