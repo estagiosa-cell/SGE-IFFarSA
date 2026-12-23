@@ -69,6 +69,7 @@ class GoogleAuthController extends Controller
     {
         // Se o 'code' não estiver presente, o usuário cancelou a autorização.
         if (! $request->has('code')) {
+            Auth::user()?->clearGoogleRefreshToken();
             Auth::logout();
 
             return redirect()->route('login')
@@ -112,6 +113,7 @@ class GoogleAuthController extends Controller
             if ($googleUserEmail !== $allowedEmail) {
                 // Se não for o e-mail correto, revoga o token e desloga o usuário.
                 $client->revokeToken($token['access_token']);
+                Auth::user()?->clearGoogleRefreshToken();
                 Auth::logout();
 
                 session()->invalidate();
@@ -124,6 +126,7 @@ class GoogleAuthController extends Controller
         } catch (\Exception $e) {
             // Em caso de qualquer exceção, revoga o token e desloga.
             $client->revokeToken($token['access_token']);
+            Auth::user()?->clearGoogleRefreshToken();
             Auth::logout();
 
             return redirect()->route('login')
@@ -131,8 +134,12 @@ class GoogleAuthController extends Controller
                 ->with('messageType', 'danger');
         }
 
-        // Armazena o token do Google na sessão do usuário.
+        // Armazena o token do Google na sessão e persiste o refresh_token criptografado no usuário.
         $request->session()->put('google_oauth_token', $token);
+
+        if (! empty($token['refresh_token'])) {
+            Auth::user()?->storeGoogleRefreshToken($token['refresh_token']);
+        }
 
         return redirect()->route('admin.dashboard')
             ->with('message', 'Conta Google conectada com sucesso!')

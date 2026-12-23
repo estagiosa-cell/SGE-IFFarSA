@@ -57,6 +57,8 @@ class SessionController extends Controller
      */
     public function destroy()
     {
+        Auth::user()?->clearGoogleRefreshToken();
+
         Auth::logout();
 
         // Invalida a sessão atual e gera um novo token CSRF.

@@ -272,8 +272,12 @@ class UserController extends Controller
     {
         try {
             $this->authorize('deactivate', $user);
-            // Define a data de desativação para o momento atual.
-            $user->update(['deactivated_at' => now()]);
+            // Define a data de desativação e revoga sessões persistentes e token do Google.
+            $user->forceFill([
+                'deactivated_at' => now(),
+                'remember_token' => null,
+                'google_refresh_token' => null,
+            ])->save();
         } catch (AuthorizationException $e) {
             return back()->with('message', $e->getMessage())->with('messageType', 'danger');
         }

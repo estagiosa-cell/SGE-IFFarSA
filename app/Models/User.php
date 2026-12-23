@@ -46,6 +46,8 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'remember_token',
+        'google_refresh_token',
     ];
 
     /**
@@ -59,6 +61,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'deactivated_at' => 'datetime',
+            'google_refresh_token' => 'encrypted',
         ];
     }
 
@@ -90,6 +93,30 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->deactivated_at === null;
+    }
+
+    /**
+     * Persiste de forma criptografada o refresh_token do Google fora de mass assignment.
+     */
+    public function storeGoogleRefreshToken(?string $refreshToken): void
+    {
+        if ($refreshToken === null || $refreshToken === '') {
+            return;
+        }
+
+        $this->forceFill(['google_refresh_token' => $refreshToken])->save();
+    }
+
+    /**
+     * Remove o refresh_token do Google armazenado para este usuário.
+     */
+    public function clearGoogleRefreshToken(): void
+    {
+        if ($this->google_refresh_token === null) {
+            return;
+        }
+
+        $this->forceFill(['google_refresh_token' => null])->save();
     }
 
     /**

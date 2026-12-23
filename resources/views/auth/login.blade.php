@@ -56,16 +56,23 @@
             </div>
         </div>
 
-        <div class="mb-3">
-            <button type="submit" class="btn btn-primary w-100 btn-lg">
-                <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
-            </button>
-        </div>
-
-        <div class="text-center">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1"
+                    {{ old('remember') ? 'checked' : '' }}>
+                <label class="form-check-label small text-muted" for="remember">
+                    Lembrar de mim
+                </label>
+            </div>
             <a href="{{ route('password.request') }}" class="text-decoration-none small fw-semibold">
                 Esqueceu a Senha?
             </a>
+        </div>
+
+        <div class="mb-0">
+            <button type="submit" class="btn btn-primary w-100 btn-lg">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+            </button>
         </div>
     </form>
 

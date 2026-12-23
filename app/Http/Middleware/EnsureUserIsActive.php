@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Garante que usuários desativados sejam desconectados imediatamente,
+ * inclusive quando autenticados via cookie "Lembrar de mim".
+ */
+class EnsureUserIsActive
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = Auth::user();
+
+        if ($user !== null && ! $user->isActive()) {
+            $user->clearGoogleRefreshToken();
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->with('message', 'Esta conta de usuário foi desativada.')
+                ->with('messageType', 'warning');
+        }
+
+        return $next($request);
+    }
+}

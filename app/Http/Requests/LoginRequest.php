@@ -35,6 +35,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => 'required|email',
             'password' => 'required',
+            'remember' => 'nullable|boolean',
         ];
     }
 
@@ -47,8 +48,8 @@ class LoginRequest extends FormRequest
      */
     public function authenticate(): void
     {
-        // Tenta autenticar com as credenciais fornecidas.
-        if (! Auth::attempt($this->validated())) {
+        // Tenta autenticar com as credenciais fornecidas e opção "Lembrar de mim".
+        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'login_error' => __('auth.failed'),
             ]);
