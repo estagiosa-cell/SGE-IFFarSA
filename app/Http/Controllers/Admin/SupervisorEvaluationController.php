@@ -160,8 +160,9 @@ class SupervisorEvaluationController extends Controller
                 'evaluation_other_observations' => $evaluation->other_observations,
             ];
 
-            // Calcula a nota final da avaliação usando as lógicas de peso próprias do estágio
+            // Calcula a nota da avaliação e atualiza a nota consolidada respeitando os pesos do estágio.
             $evaluationData['evaluation_grade'] = $internship->calculateEvaluationGrade($evaluationData);
+            $evaluationData['consolidated_grade'] = $internship->calculateConsolidatedGrade($evaluationData);
 
             // Copia todos os dados da avaliação para os campos correspondentes no estágio.
             $internship->update($evaluationData);

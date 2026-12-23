@@ -87,7 +87,9 @@ class ReportController extends Controller
         $query = Internship::select([
             'id', 'student_name', 'student_registration_number',
             'company_name', 'company_legal_identifier',
-            'start_date', 'end_date', 'status', 'evaluation_grade', 'report_grade', 'presentation_grade',
+            'start_date', 'end_date', 'status',
+            'evaluation_grade', 'report_grade', 'presentation_grade', 'consolidated_grade',
+            'internship_type_weight', 'report_weight', 'presentation_weight',
             'supervisor_name', 'advisor_id', 'course_id',
         ])
             ->with(['course:id,name', 'advisor:id,name']);
@@ -99,15 +101,20 @@ class ReportController extends Controller
                 $query->where('course_id', $request->course_id);
             }
         } elseif ($user->can('is-coordenador')) {
-            // Coordenador pode filtrar por seus orientandos, um curso específico ou todos os seus cursos.
+            // Coordenador pode filtrar por seus orientandos, um curso específico que coordena ou todos os seus cursos.
+            $coordinatorCourses = Course::where('coordinator_id', $user->id)
+                ->orWhere('secondary_coordinator_id', $user->id)
+                ->pluck('id');
+
             if ($request->course_id == 'my_advisees') {
                 $query->where('advisor_id', $user->id);
             } elseif ($request->course_id != 'all_courses') {
-                $query->where('course_id', $request->course_id);
+                if (! $coordinatorCourses->contains((int) $request->course_id)) {
+                    abort(403, 'Você não tem permissão para exportar dados deste curso.');
+                }
+
+                $query->where('course_id', (int) $request->course_id);
             } else {
-                $coordinatorCourses = Course::where('coordinator_id', $user->id)
-                    ->orWhere('secondary_coordinator_id', $user->id)
-                    ->pluck('id');
                 $query->whereIn('course_id', $coordinatorCourses);
             }
         } elseif ($user->can('is-orientador')) {
@@ -162,8 +169,13 @@ class ReportController extends Controller
 
             // Itera sobre os estágios e escreve cada um como uma linha no CSV usando cursor (menos uso de memória).
             foreach ($query->cursor() as $internship) {
-                $grades = [$internship->evaluation_grade, $internship->report_grade, $internship->presentation_grade];
-                $finalGrade = in_array(null, $grades, true) ? 0 : round(array_sum($grades), 1);
+                $finalGrade = $internship->consolidated_grade
+                    ?? $internship->calculateConsolidatedGrade();
+
+                if ($finalGrade === null) {
+                    $grades = [$internship->evaluation_grade, $internship->report_grade, $internship->presentation_grade];
+                    $finalGrade = in_array(null, $grades, true) ? 0 : round(array_sum($grades), 1);
+                }
 
                 // Monta a linha do CSV com os dados do estágio.
                 $row = [
