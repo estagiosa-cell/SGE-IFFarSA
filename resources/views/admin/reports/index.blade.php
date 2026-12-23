@@ -70,6 +70,9 @@
                             </div>
                         </div>
                     </div>
+                    <small class="text-muted d-block mt-2">
+                        <i class="bi bi-info-circle me-1"></i>Período filtra pela data de início do estágio; tramitação e histórico usam a data de registro.
+                    </small>
                 </form>
             </div>
         </div>
@@ -349,7 +352,7 @@
                 <div class="col-md-3 mb-3">
                     <div class="card border-start border-info border-4 shadow-sm h-100 py-2">
                         <div class="card-body">
-                            <div class="small fw-bold text-info text-uppercase mb-1">Total de Aditivos</div>
+                            <div class="small fw-bold text-info text-uppercase mb-1">Estágios com Aditivo</div>
                             <div class="h5 mb-0 fw-bold text-body-emphasis">
                                 {{ $amendmentsCount }}
                             </div>
@@ -373,7 +376,7 @@
                 <div class="col-lg-6 mb-4">
                     <div class="card shadow-sm border-0 h-100">
                         <div class="card-header bg-white py-3 border-bottom">
-                            <h6 class="m-0 fw-bold text-primary">Estágios Aditivados</h6>
+                            <h6 class="m-0 fw-bold text-primary">Aditivos Registrados</h6>
                         </div>
                         <div class="card-body p-0">
                             <div class="list-group list-group-flush">
@@ -417,7 +420,7 @@
                         <div class="card-body">
                             <div class="small fw-bold text-primary text-uppercase mb-1">Média Geral</div>
                             <div class="h5 mb-0 fw-bold text-body-emphasis">
-                                {{ $globalGradeMetrics['avg'] !== null ? $globalGradeMetrics['avg'] : '—' }}
+                                {{ $globalGradeMetrics['avg'] !== null ? $globalGradeMetrics['avg'].'%' : '—' }}
                             </div>
                         </div>
                     </div>
@@ -427,7 +430,7 @@
                         <div class="card-body">
                             <div class="small fw-bold text-success text-uppercase mb-1">Nota Máxima</div>
                             <div class="h5 mb-0 fw-bold text-body-emphasis">
-                                {{ $globalGradeMetrics['max'] !== null ? $globalGradeMetrics['max'] : '—' }}
+                                {{ $globalGradeMetrics['max'] !== null ? $globalGradeMetrics['max'].'%' : '—' }}
                             </div>
                         </div>
                     </div>
@@ -437,7 +440,7 @@
                         <div class="card-body">
                             <div class="small fw-bold text-danger text-uppercase mb-1">Nota Mínima</div>
                             <div class="h5 mb-0 fw-bold text-body-emphasis">
-                                {{ $globalGradeMetrics['min'] !== null ? $globalGradeMetrics['min'] : '—' }}
+                                {{ $globalGradeMetrics['min'] !== null ? $globalGradeMetrics['min'].'%' : '—' }}
                             </div>
                         </div>
                     </div>
@@ -840,12 +843,13 @@
 
         // Cancelamentos (Pizza)
         renderChart('cancellationsChart', {
-            tooltip: { trigger: 'item' },
-            legend: { top: 'bottom' },
+            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+            legend: { type: 'scroll', bottom: 0 },
             series: [{
                 name: 'Motivo',
                 type: 'pie',
-                radius: ['40%', '70%'],
+                radius: ['38%', '62%'],
+                center: ['50%', '44%'],
                 itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
                 data: {!! json_encode($cancellations->map(fn($c) => ['name' => $c->motivo, 'value' => $c->total])) !!}
             }]
@@ -930,9 +934,13 @@
         var gradesData = @json($averageGrades);
         var hasGrades = gradesData.some(i => i.nota_media !== null && i.nota_media > 0);
         renderChart('gradesChart', {
-            tooltip: { trigger: 'axis', formatter: '{b}: <b>{c}</b>' },
-            grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
-            xAxis: { type: 'category', data: gradesData.map(i => i.course_name), axisLabel: { rotate: 30, hideOverlap: true } },
+            tooltip: { trigger: 'axis', formatter: '{b}: <b>{c}%</b>' },
+            grid: { left: '3%', right: '4%', bottom: '20%', containLabel: true },
+            xAxis: {
+                type: 'category',
+                data: gradesData.map(i => i.course_name),
+                axisLabel: { rotate: 30, hideOverlap: true, width: 120, overflow: 'truncate' }
+            },
             yAxis: { type: 'value', name: 'Nota Média (%)', max: 100 },
             series: [{
                 data: gradesData.map(i => parseFloat(i.nota_media || 0)),
@@ -947,15 +955,18 @@
 
         var coursesData = @json($internshipsByCourse);
         var coursesSum = coursesData.reduce((a, i) =>
-            a + parseInt(i.total_em_andamento || 0) + parseInt(i.total_liberado || 0) +
+            a + parseInt(i.total_pendente || 0) + parseInt(i.total_aguardando_assinatura || 0) +
+            parseInt(i.total_liberado || 0) + parseInt(i.total_em_andamento || 0) +
             parseInt(i.total_concluido || 0) + parseInt(i.total_cancelado || 0), 0);
         renderChart('coursesChart', {
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-            legend: { data: ['Liberado', 'Em Andamento', 'Concluído', 'Cancelado'], bottom: 0 },
+            legend: { data: ['Pendente', 'Aguardando Assinatura', 'Liberado', 'Em Andamento', 'Concluído', 'Cancelado'], bottom: 0 },
             grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
             xAxis: { type: 'value' },
-            yAxis: { type: 'category', data: coursesData.map(i => i.course_name), axisLabel: { hideOverlap: true, width: 120, overflow: 'truncate' } },
+            yAxis: { type: 'category', data: coursesData.map(i => i.course_name), axisLabel: { hideOverlap: true, width: 160, overflow: 'truncate' } },
             series: [
+                { name: 'Pendente', type: 'bar', stack: 'total', itemStyle: { color: '#ffc107' }, data: coursesData.map(i => parseInt(i.total_pendente || 0)) },
+                { name: 'Aguardando Assinatura', type: 'bar', stack: 'total', itemStyle: { color: '#0dcaf0' }, data: coursesData.map(i => parseInt(i.total_aguardando_assinatura || 0)) },
                 { name: 'Liberado', type: 'bar', stack: 'total', itemStyle: { color: '#6c757d' }, data: coursesData.map(i => parseInt(i.total_liberado || 0)) },
                 { name: 'Em Andamento', type: 'bar', stack: 'total', itemStyle: { color: '#0d6efd' }, data: coursesData.map(i => parseInt(i.total_em_andamento || 0)) },
                 { name: 'Concluído', type: 'bar', stack: 'total', itemStyle: { color: '#198754' }, data: coursesData.map(i => parseInt(i.total_concluido || 0)) },

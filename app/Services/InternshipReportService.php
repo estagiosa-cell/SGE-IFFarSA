@@ -6,6 +6,9 @@ use App\Enums\InternshipStatus;
 use App\Models\Course;
 use App\Models\Internship;
 use App\Models\InternshipAmendment;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,26 +23,39 @@ use Spatie\Activitylog\Models\Activity;
  */
 class InternshipReportService
 {
+    private const PROCESSING_START_DATE = '2026-07-14';
+
     /**
      * Calcula o tempo de tramitação (em dias) entre a criação do estágio
      * e a primeira mudança de status para "Liberado" ou "Em Andamento".
      *
      * Estágios que ainda não atingiram nenhum desses status não são incluídos.
      *
-     * @param  string|null  $startDate  Data inicial do filtro (internships.created_at).
-     * @param  string|null  $endDate  Data final do filtro (internships.created_at).
-     * @return Collection Coleção com id, student_name, created_at, released_at e days_to_release.
+     * @param  string|null  $startDate  Data inicial do filtro (internships.created_at / emissão do aditivo).
+     * @param  string|null  $endDate  Data final do filtro (internships.created_at / emissão do aditivo).
+     * @param  int|null  $courseId  Filtro opcional por curso.
+     * @param  string|null  $status  Filtro opcional por situação atual do estágio.
+     * @return Collection Coleção com id, student_name, course_id, course_name, created_at, start_date, released_at, days_to_release e document_type.
      */
-    public function getProcessingTimes(?string $startDate = null, ?string $endDate = null): Collection
-    {
+    public function getProcessingTimes(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        $minStart = Carbon::parse(self::PROCESSING_START_DATE)->startOfDay();
+        $startCarbon = $this->parseStartDate($startDate);
+        $endCarbon = $this->parseEndDate($endDate);
+        $effectiveStart = $startCarbon && $startCarbon->gt($minStart) ? $startCarbon : $minStart;
+
         // 1. Processamento de TCEs (Normal)
         $subquery = Activity::query()
             ->select('subject_id', DB::raw('MIN(created_at) as released_at'))
             ->where('subject_type', (new Internship)->getMorphClass())
             ->where('log_name', 'internships')
             ->where(function ($q) {
-                $q->whereRaw("attribute_changes->'attributes'->>'status' = ?", ['Liberado'])
-                    ->orWhereRaw("attribute_changes->'attributes'->>'status' = ?", ['Em Andamento']);
+                $q->whereRaw("attribute_changes->'attributes'->>'status' = ?", [InternshipStatus::RELEASED->value])
+                    ->orWhereRaw("attribute_changes->'attributes'->>'status' = ?", [InternshipStatus::IN_PROGRESS->value]);
             })
             ->groupBy('subject_id');
 
@@ -47,25 +63,33 @@ class InternshipReportService
             ->select([
                 'internships.id',
                 'internships.student_name',
+                'internships.course_id',
+                'courses.name as course_name',
                 'internships.created_at',
                 'internships.start_date',
                 'log_data.released_at',
                 DB::raw('ROUND(CAST(EXTRACT(EPOCH FROM (log_data.released_at - internships.created_at)) / 86400 AS numeric), 2) as days_to_release'),
             ])
+            ->leftJoin('courses', 'courses.id', '=', 'internships.course_id')
             ->joinSub($subquery, 'log_data', function ($join) {
                 $join->on('internships.id', '=', 'log_data.subject_id');
-            });
+            })
+            ->where('internships.created_at', '>=', $effectiveStart);
 
-        $tceQuery->where('internships.created_at', '>=', '2026-07-14');
-
-        if ($startDate && $startDate > '2026-07-14') {
-            $tceQuery->where('internships.created_at', '>=', $startDate);
+        if ($endCarbon) {
+            $tceQuery->where('internships.created_at', '<=', $endCarbon);
         }
-        if ($endDate) {
-            $tceQuery->where('internships.created_at', '<=', $endDate);
+
+        if ($courseId !== null) {
+            $tceQuery->where('internships.course_id', $courseId);
+        }
+
+        if ($status !== null && $status !== '') {
+            $tceQuery->where('internships.status', $status);
         }
 
         $tceResults = $tceQuery->get()->map(function ($item) {
+            $item->days_to_release = (float) $item->days_to_release;
             $item->document_type = 'TCE';
 
             return $item;
@@ -74,7 +98,10 @@ class InternshipReportService
         // 2. Processamento de Aditivos
         // A lógica captura a geração exata do documento do aditivo, permitindo múltiplos aditivos simultâneos.
         $logs = Activity::query()
-            ->select('subject_id', 'created_at', 'description',
+            ->select(
+                'subject_id',
+                'created_at',
+                'description',
                 DB::raw("properties->>'document_type' as doc_type"),
                 DB::raw("attribute_changes->'attributes'->>'status' as status")
             )
@@ -86,47 +113,67 @@ class InternshipReportService
                     $q2->where('description', 'Documento gerado')
                         ->whereRaw("properties->>'document_type' LIKE ?", ['%aditivo%']);
                 })
-                // Assinatura (Mudança de status)
+                    // Assinatura (Mudança de status)
                     ->orWhere(function ($q2) {
-                        $q2->whereRaw("attribute_changes->'attributes'->>'status' = ?", ['Liberado'])
-                            ->orWhereRaw("attribute_changes->'attributes'->>'status' = ?", ['Em Andamento']);
+                        $q2->whereRaw("attribute_changes->'attributes'->>'status' = ?", [InternshipStatus::RELEASED->value])
+                            ->orWhereRaw("attribute_changes->'attributes'->>'status' = ?", [InternshipStatus::IN_PROGRESS->value]);
                     });
             })
-            ->where('created_at', '>=', '2026-07-14') // Ignora totalmente envios antigos
+            ->where('created_at', '>=', $minStart)
             ->orderBy('subject_id')
             ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
         $aditivoResults = collect();
-        $internships = Internship::whereIn('id', $logs->pluck('subject_id')->unique())->get()->keyBy('id');
+        $subjectIds = $logs->pluck('subject_id')->unique()->filter()->values();
+
+        $internshipsQuery = Internship::query()
+            ->with('course:id,name')
+            ->whereIn('id', $subjectIds);
+
+        if ($courseId !== null) {
+            $internshipsQuery->where('course_id', $courseId);
+        }
+
+        if ($status !== null && $status !== '') {
+            $internshipsQuery->where('status', $status);
+        }
+
+        $internships = $subjectIds->isEmpty() ? collect() : $internshipsQuery->get()->keyBy('id');
 
         foreach ($logs->groupBy('subject_id') as $subjectId => $subjectLogs) {
+            $internship = $internships->get($subjectId);
+            if (! $internship) {
+                continue;
+            }
+
             $emittedAt = null; // Mantém apenas a emissão mais recente (descarta as anteriores não assinadas)
             foreach ($subjectLogs as $log) {
                 if ($log->description === 'Documento gerado' && str_contains($log->doc_type ?? '', 'aditivo')) {
                     $emittedAt = $log->created_at; // Sobrescreve a emissão anterior
-                } elseif (($log->status === 'Liberado' || $log->status === 'Em Andamento') && $emittedAt) {
-                    $isValidDate = true;
-                    if ($startDate && $emittedAt < $startDate) {
-                        $isValidDate = false;
-                    }
-                    if ($endDate && $emittedAt > $endDate) {
+                } elseif (
+                    ($log->status === InternshipStatus::RELEASED->value || $log->status === InternshipStatus::IN_PROGRESS->value)
+                    && $emittedAt
+                ) {
+                    $emittedCarbon = Carbon::parse($emittedAt);
+                    $isValidDate = $emittedCarbon->gte($effectiveStart);
+                    if ($endCarbon && $emittedCarbon->gt($endCarbon)) {
                         $isValidDate = false;
                     }
 
                     if ($isValidDate) {
-                        $internship = $internships->get($subjectId);
-                        if ($internship) {
-                            $aditivoResults->push((object) [
-                                'id' => $internship->id,
-                                'student_name' => $internship->student_name,
-                                'created_at' => $emittedAt,
-                                'start_date' => $internship->start_date,
-                                'released_at' => $log->created_at,
-                                'days_to_release' => round($emittedAt->floatDiffInDays($log->created_at), 2),
-                                'document_type' => 'Aditivo',
-                            ]);
-                        }
+                        $aditivoResults->push((object) [
+                            'id' => $internship->id,
+                            'student_name' => $internship->student_name,
+                            'course_id' => $internship->course_id,
+                            'course_name' => $internship->course?->name,
+                            'created_at' => $emittedCarbon,
+                            'start_date' => $internship->start_date,
+                            'released_at' => $log->created_at,
+                            'days_to_release' => round($emittedCarbon->floatDiffInDays($log->created_at), 2),
+                            'document_type' => 'Aditivo',
+                        ]);
                     }
                     $emittedAt = null; // Reseta após a liberação
                 }
@@ -138,35 +185,54 @@ class InternshipReportService
     }
 
     /**
-     * Busca os cancelamentos com motivo e agrupa por tipo de motivo.
+     * Busca os cancelamentos a partir dos estágios com status "Cancelado",
+     * associando o último motivo registrado no activity_log (ou "Sem motivo informado").
      *
-     * Retorna apenas os cancelamentos que possuem motivo registrado
-     * manualmente via activity() facade (description = 'Estágio cancelado com motivo').
+     * Garante que a soma dos motivos seja sempre idêntica à contagem de
+     * estágios cancelados em getInternshipStatuses().
      *
-     * @param  string|null  $startDate  Data inicial do filtro (activity_log.created_at).
-     * @param  string|null  $endDate  Data final do filtro (activity_log.created_at).
+     * @param  string|null  $startDate  Data inicial do filtro (internships.start_date).
+     * @param  string|null  $endDate  Data final do filtro (internships.start_date).
+     * @param  int|null  $courseId  Filtro opcional por curso.
+     * @param  string|null  $status  Filtro opcional por situação.
      * @return Collection Coleção com motivo e total.
      */
-    public function getCancellationsByReason(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $query = Activity::query()
+    public function getCancellationsByReason(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        if ($status !== null && $status !== '' && $status !== InternshipStatus::CANCELLED->value) {
+            return collect();
+        }
+
+        $latestReasons = DB::table('activity_log')
+            ->selectRaw("DISTINCT ON (subject_id) subject_id, NULLIF(TRIM(COALESCE(properties->>'motivo', properties->'attributes'->>'motivo')), '') as motivo")
+            ->where('log_name', 'internships')
+            ->where('subject_type', (new Internship)->getMorphClass())
+            ->where('description', 'Estágio cancelado com motivo')
+            ->orderBy('subject_id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        $query = Internship::query()
             ->select([
-                DB::raw("COALESCE(properties->>'motivo', properties->'attributes'->>'motivo', 'Sem motivo informado') as motivo"),
+                DB::raw("COALESCE(latest_cancel.motivo, 'Sem motivo informado') as motivo"),
                 DB::raw('COUNT(*) as total'),
             ])
-            ->where('log_name', 'internships')
-            ->where('description', 'Estágio cancelado com motivo')
-            ->groupByRaw("COALESCE(properties->>'motivo', properties->'attributes'->>'motivo', 'Sem motivo informado')")
-            ->orderByDesc('total');
+            ->leftJoinSub($latestReasons, 'latest_cancel', function ($join) {
+                $join->on('internships.id', '=', 'latest_cancel.subject_id');
+            })
+            ->where('internships.status', InternshipStatus::CANCELLED->value);
 
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate);
-        }
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, null);
 
-        return $query->get();
+        return $query
+            ->groupByRaw("COALESCE(latest_cancel.motivo, 'Sem motivo informado')")
+            ->orderByDesc('total')
+            ->orderBy('motivo')
+            ->get();
     }
 
     /**
@@ -240,31 +306,31 @@ class InternshipReportService
     }
 
     /**
-     * Conta quantos estágios únicos possuem aditivos em um período.
+     * Conta quantos estágios únicos (não excluídos) possuem aditivos.
      *
-     * Utiliza a tabela internship_amendments existente em produção.
-     *
-     * @param  string|null  $startDate  Data inicial do filtro (internship_amendments.created_at).
-     * @param  string|null  $endDate  Data final do filtro (internship_amendments.created_at).
-     * @return int Quantidade de estágios distintos com pelo menos um aditivo no período.
+     * @param  string|null  $startDate  Data inicial do filtro (internships.start_date).
+     * @param  string|null  $endDate  Data final do filtro (internships.start_date).
+     * @param  int|null  $courseId  Filtro opcional por curso.
+     * @param  string|null  $status  Filtro opcional por situação.
+     * @return int Quantidade de estágios distintos com pelo menos um aditivo.
      */
-    public function getAmendmentsCount(?string $startDate = null, ?string $endDate = null): int
-    {
+    public function getAmendmentsCount(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): int {
         $query = InternshipAmendment::query()
-            ->distinct('internship_id');
+            ->join('internships', 'internships.id', '=', 'internship_amendments.internship_id')
+            ->whereNull('internships.deleted_at');
 
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate);
-        }
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, $status);
 
-        return $query->count('internship_id');
+        return (int) $query->distinct()->count('internship_amendments.internship_id');
     }
 
     // =========================================================================
-    // Fase 2: Queries Acadêmicas e de Curso
+    // Queries Acadêmicas e de Curso
     // =========================================================================
 
     /**
@@ -275,28 +341,33 @@ class InternshipReportService
      *
      * @param  string|null  $startDate  Filtro por internships.start_date.
      * @param  string|null  $endDate  Filtro por internships.start_date.
+     * @param  int|null  $courseId  Filtro opcional por curso.
+     * @param  string|null  $status  Filtro opcional por situação.
      * @return Collection Coleção com course_name e contagens por status.
      */
-    public function getInternshipsByCourse(?string $startDate = null, ?string $endDate = null): Collection
-    {
+    public function getInternshipsByCourse(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
         $query = Course::query()
             ->select('courses.id', 'courses.name as course_name')
-            ->leftJoin('internships', function ($join) use ($startDate, $endDate) {
+            ->leftJoin('internships', function (JoinClause $join) use ($startDate, $endDate, $status) {
                 $join->on('courses.id', '=', 'internships.course_id')
                     ->whereNull('internships.deleted_at');
 
-                if ($startDate) {
-                    $join->where('internships.start_date', '>=', $startDate);
-                }
-                if ($endDate) {
-                    $join->where('internships.start_date', '<=', $endDate);
-                }
+                $this->applyJoinInternshipFilters($join, $startDate, $endDate, $status);
             });
 
-        foreach (InternshipStatus::cases() as $status) {
+        if ($courseId !== null) {
+            $query->where('courses.id', $courseId);
+        }
+
+        foreach (InternshipStatus::cases() as $internshipStatus) {
             $query->selectRaw(
-                "COUNT(CASE WHEN internships.status = ? THEN 1 END) as total_{$this->normalizeStatusKey($status)}",
-                [$status->value]
+                "COUNT(CASE WHEN internships.status = ? THEN 1 END) as total_{$this->normalizeStatusKey($internshipStatus)}",
+                [$internshipStatus->value]
             );
         }
 
@@ -309,43 +380,53 @@ class InternshipReportService
     }
 
     /**
-     * Calcula a nota média de avaliação dos estágios agrupada por curso.
+     * Calcula a nota média de avaliação (percentual) dos estágios concluídos, agrupada por curso.
      *
-     * Considera apenas estágios que possuem nota (evaluation_grade não nulo).
-     * Também retorna a nota mínima, máxima e quantidade de estágios avaliados.
+     * Considera apenas estágios concluídos que possuem evaluation_grade e great_value > 0.
      *
      * @param  string|null  $startDate  Filtro por internships.start_date.
      * @param  string|null  $endDate  Filtro por internships.start_date.
-     * @return Collection Coleção com course_name, avg, min, max e count.
+     * @param  int|null  $courseId  Filtro opcional por curso.
+     * @param  string|null  $status  Filtro opcional por situação.
+     * @return Collection Coleção com course_name, nota_media, nota_minima, nota_maxima e total_avaliados.
      */
-    public function getAverageGradesByCourse(?string $startDate = null, ?string $endDate = null): Collection
-    {
+    public function getAverageGradesByCourse(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        if ($status !== null && $status !== '' && $status !== InternshipStatus::COMPLETED->value) {
+            return collect();
+        }
+
         $query = Course::query()
             ->select([
                 'courses.id',
                 'courses.name as course_name',
-                DB::raw('ROUND(AVG((internships.evaluation_grade / NULLIF(internships.great_value, 0)) * 100), 2) as nota_media'),
-                DB::raw('ROUND(MIN((internships.evaluation_grade / NULLIF(internships.great_value, 0)) * 100), 2) as nota_minima'),
-                DB::raw('ROUND(MAX((internships.evaluation_grade / NULLIF(internships.great_value, 0)) * 100), 2) as nota_maxima'),
+                DB::raw('ROUND(AVG((internships.evaluation_grade / internships.great_value) * 100), 2) as nota_media'),
+                DB::raw('ROUND(MIN((internships.evaluation_grade / internships.great_value) * 100), 2) as nota_minima'),
+                DB::raw('ROUND(MAX((internships.evaluation_grade / internships.great_value) * 100), 2) as nota_maxima'),
                 DB::raw('COUNT(internships.evaluation_grade) as total_avaliados'),
             ])
-            ->leftJoin('internships', function ($join) use ($startDate, $endDate) {
+            ->leftJoin('internships', function (JoinClause $join) use ($startDate, $endDate) {
                 $join->on('courses.id', '=', 'internships.course_id')
                     ->whereNull('internships.deleted_at')
                     ->whereNotNull('internships.evaluation_grade')
-                    ->where('internships.status', InternshipStatus::COMPLETED->value); // Apenas estágios Concluídos
+                    ->where('internships.great_value', '>', 0)
+                    ->where('internships.status', InternshipStatus::COMPLETED->value);
 
-                if ($startDate) {
-                    $join->where('internships.start_date', '>=', $startDate);
-                }
-                if ($endDate) {
-                    $join->where('internships.start_date', '<=', $endDate);
-                }
-            })
+                $this->applyJoinInternshipFilters($join, $startDate, $endDate, null);
+            });
+
+        if ($courseId !== null) {
+            $query->where('courses.id', $courseId);
+        }
+
+        return $query
             ->groupBy('courses.id', 'courses.name')
-            ->orderBy('courses.name');
-
-        return $query->get();
+            ->orderBy('courses.name')
+            ->get();
     }
 
     /**
@@ -358,10 +439,17 @@ class InternshipReportService
      * @param  string|null  $startDate  Filtro por internships.start_date.
      * @param  string|null  $endDate  Filtro por internships.start_date.
      * @param  int  $limit  Número máximo de resultados (padrão: 20).
-     * @return Collection Coleção com company_name, legal_identifier e total.
+     * @param  int|null  $courseId  Filtro opcional por curso.
+     * @param  string|null  $status  Filtro opcional por situação.
+     * @return Collection Coleção com company_name, company_legal_identifier e total_estagios.
      */
-    public function getTopCompanies(?string $startDate = null, ?string $endDate = null, int $limit = 20): Collection
-    {
+    public function getTopCompanies(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        int $limit = 20,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
         $query = Internship::query()
             ->select([
                 'company_legal_identifier',
@@ -371,26 +459,32 @@ class InternshipReportService
             ->whereNotNull('company_legal_identifier')
             ->where('company_legal_identifier', '!=', '');
 
-        if ($startDate) {
-            $query->where('start_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('start_date', '<=', $endDate);
-        }
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, $status);
 
         return $query
             ->groupBy('company_legal_identifier', 'company_name')
             ->orderByDesc('total_estagios')
+            ->orderBy('company_name')
             ->limit($limit)
             ->get();
     }
 
     /**
      * Calcula as métricas agregadas do tempo de tramitação documental.
+     *
+     * @return array{avg: float|int, min: float|int, max: float|int, median: float|int}
      */
-    public function getProcessingTimeMetrics(?string $startDate = null, ?string $endDate = null): array
-    {
-        $times = $this->getProcessingTimes($startDate, $endDate)->pluck('days_to_release')->filter(fn ($val) => ! is_null($val));
+    public function getProcessingTimeMetrics(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+        ?Collection $processingTimes = null,
+    ): array {
+        $times = ($processingTimes ?? $this->getProcessingTimes($startDate, $endDate, $courseId, $status))
+            ->pluck('days_to_release')
+            ->filter(fn ($val) => ! is_null($val))
+            ->map(fn ($val) => (float) $val);
 
         if ($times->isEmpty()) {
             return ['avg' => 0, 'min' => 0, 'max' => 0, 'median' => 0];
@@ -400,22 +494,29 @@ class InternshipReportService
         $count = $sorted->count();
         $median = $count % 2 === 0
             ? ($sorted[$count / 2 - 1] + $sorted[$count / 2]) / 2
-            : $sorted[floor($count / 2)];
+            : $sorted[(int) floor($count / 2)];
 
         return [
-            'avg' => round($times->average(), 1),
-            'min' => $times->min(),
-            'max' => $times->max(),
-            'median' => round($median, 1),
+            'avg' => round((float) $times->average(), 1),
+            'min' => $sorted->first(),
+            'max' => $sorted->last(),
+            'median' => round((float) $median, 1),
         ];
     }
 
     /**
-     * Calcula a taxa de estágios encaminhados dentro do prazo (released_at <= start_date).
+     * Calcula a taxa de estágios encaminhados dentro do prazo (data de liberação <= data de início).
+     *
+     * @return array{on_time: int, late: int, total: int, percent: float|int}
      */
-    public function getOnTimeForwarding(?string $startDate = null, ?string $endDate = null): array
-    {
-        $times = $this->getProcessingTimes($startDate, $endDate);
+    public function getOnTimeForwarding(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+        ?Collection $processingTimes = null,
+    ): array {
+        $times = $processingTimes ?? $this->getProcessingTimes($startDate, $endDate, $courseId, $status);
         if ($times->isEmpty()) {
             return ['on_time' => 0, 'late' => 0, 'total' => 0, 'percent' => 0];
         }
@@ -427,201 +528,10 @@ class InternshipReportService
                 continue; // Aditivos não se aplicam à regra de início do estágio
             }
 
-            if ($item->start_date && $item->released_at <= $item->start_date) {
+            if ($this->isForwardedOnTime($item->released_at, $item->start_date)) {
                 $onTime++;
             } else {
                 $late++;
-            }
-        }
-
-        return [
-            'on_time' => $onTime,
-            'late' => $late,
-            'total' => $onTime + $late,
-            'percent' => round(($onTime / ($onTime + $late)) * 100, 1),
-        ];
-    }
-
-    /**
-     * Retorna a contagem de estágios agrupados pela situação atual.
-     */
-    public function getInternshipStatuses(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $query = Internship::query()
-            ->select('status', DB::raw('COUNT(*) as total'))
-            ->groupBy('status');
-
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate);
-        }
-
-        return $query->get();
-    }
-
-    /**
-     * Retorna a contagem de supervisores e média de estagiários por curso.
-     */
-    public function getSupervisorsMetrics(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $query = Course::query()
-            ->select([
-                'courses.id',
-                'courses.name as course_name',
-                DB::raw('COUNT(DISTINCT internships.supervisor_name) as total_supervisores'),
-                DB::raw('COUNT(internships.id) as total_estagiarios'),
-            ])
-            ->leftJoin('internships', function ($join) use ($startDate, $endDate) {
-                $join->on('courses.id', '=', 'internships.course_id')
-                    ->whereNull('internships.deleted_at')
-                    ->whereNotNull('internships.supervisor_name');
-                if ($startDate) {
-                    $join->where('internships.start_date', '>=', $startDate);
-                }
-                if ($endDate) {
-                    $join->where('internships.start_date', '<=', $endDate);
-                }
-            })
-            ->groupBy('courses.id', 'courses.name')
-            ->orderBy('courses.name');
-
-        return $query->get();
-    }
-
-    /**
-     * Retorna a contagem de estagiários por professor orientador.
-     */
-    public function getAdvisorsMetrics(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $query = Internship::query()
-            ->select([
-                'users.name as advisor_name',
-                DB::raw('COUNT(*) as total_estagiarios'),
-            ])
-            ->join('users', 'internships.advisor_id', '=', 'users.id')
-            ->whereNotNull('internships.advisor_id');
-
-        if ($startDate) {
-            $query->where('internships.start_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('internships.start_date', '<=', $endDate);
-        }
-
-        return $query->groupBy('users.id', 'users.name')->orderByDesc('total_estagiarios')->get();
-    }
-
-    // =========================================================================
-    // Fase 2: Novos Métodos Analíticos (Painel Gerencial Completo)
-    // =========================================================================
-
-    /**
-     * Retorna o tempo médio de tramitação por mês para gráfico de linha.
-     */
-    public function getMonthlyProcessingTimes(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $subquery = Activity::query()
-            ->select('subject_id', DB::raw('MIN(created_at) as released_at'))
-            ->where('subject_type', (new Internship)->getMorphClass())
-            ->where('log_name', 'internships')
-            ->where(function ($q) {
-                $q->whereRaw("attribute_changes->'attributes'->>'status' = ?", ['Liberado'])
-                    ->orWhereRaw("attribute_changes->'attributes'->>'status' = ?", ['Em Andamento']);
-            })
-            ->groupBy('subject_id');
-
-        $query = Internship::query()
-            ->select([
-                DB::raw("TO_CHAR(internships.created_at, 'YYYY-MM') as month"),
-                DB::raw('ROUND(AVG(EXTRACT(DAY FROM (log_data.released_at - internships.created_at))), 1) as avg_days'),
-                DB::raw('COUNT(*) as total'),
-            ])
-            ->joinSub($subquery, 'log_data', function ($join) {
-                $join->on('internships.id', '=', 'log_data.subject_id');
-            });
-
-        $query->where('internships.created_at', '>=', '2026-07-14');
-
-        if ($startDate && $startDate > '2026-07-14') {
-            $query->where('internships.created_at', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('internships.created_at', '<=', $endDate);
-        }
-
-        return $query
-            ->groupByRaw("TO_CHAR(internships.created_at, 'YYYY-MM')")
-            ->orderByRaw("TO_CHAR(internships.created_at, 'YYYY-MM')")
-            ->get();
-    }
-
-    /**
-     * Retorna a taxa de encaminhamento dentro/fora do prazo por curso.
-     */
-    public function getOnTimeForwardingByCourse(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $times = $this->getProcessingTimes($startDate, $endDate);
-
-        $byCourse = [];
-        foreach ($times as $item) {
-            if (isset($item->document_type) && $item->document_type === 'Aditivo') {
-                continue; // Aditivos não entram no cálculo de atraso
-            }
-
-            $course = Internship::find($item->id)?->course;
-            $courseName = $course?->name ?? 'Sem Curso';
-            $courseId = $course?->id ?? 0;
-
-            if (! isset($byCourse[$courseId])) {
-                $byCourse[$courseId] = ['course_name' => $courseName, 'on_time' => 0, 'late' => 0];
-            }
-
-            if ($item->start_date && $item->released_at <= $item->start_date) {
-                $byCourse[$courseId]['on_time']++;
-            } else {
-                $byCourse[$courseId]['late']++;
-            }
-        }
-
-        return collect(array_values($byCourse));
-    }
-
-    /**
-     * Retorna métricas de conclusão dentro vs fora do prazo.
-     */
-    public function getCompletionOnTime(?string $startDate = null, ?string $endDate = null): array
-    {
-        // Busca todos os estágios concluídos
-        $query = Internship::query()
-            ->with('amendments')
-            ->where('status', InternshipStatus::COMPLETED->value);
-
-        if ($startDate) {
-            $query->where('start_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('start_date', '<=', $endDate);
-        }
-
-        $completed = $query->get();
-
-        if ($completed->isEmpty()) {
-            return ['on_time' => 0, 'late' => 0, 'total' => 0, 'percent' => 0];
-        }
-
-        $onTime = 0;
-        $late = 0;
-
-        foreach ($completed as $internship) {
-            // Regra de negócio definida pelo usuário:
-            // "Dentro do prazo" = Concluído sem aditivo.
-            // "Fora do prazo" = Concluído com aditivo.
-            if ($internship->amendments->isNotEmpty()) {
-                $late++;
-            } else {
-                $onTime++;
             }
         }
 
@@ -636,131 +546,430 @@ class InternshipReportService
     }
 
     /**
-     * Retorna a contagem de aditivos agrupada por motivo (registrado no activity_log).
+     * Retorna a contagem de estágios agrupados pela situação atual.
+     *
+     * Filtra o período pela data de início do estágio (internships.start_date)
+     * para manter consistência com as demais abas de estágios.
      */
-    public function getAmendmentsByReason(?string $startDate = null, ?string $endDate = null): Collection
-    {
-        $query = InternshipAmendment::query()
+    public function getInternshipStatuses(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        $query = Internship::query()
+            ->select('status', DB::raw('COUNT(*) as total'));
+
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, $status);
+
+        return $query
+            ->groupBy('status')
+            ->orderByRaw(InternshipStatus::orderSql())
+            ->get();
+    }
+
+    /**
+     * Retorna a contagem de supervisores e total de estagiários supervisionados por curso.
+     */
+    public function getSupervisorsMetrics(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        $query = Course::query()
             ->select([
+                'courses.id',
+                'courses.name as course_name',
+                DB::raw("COUNT(DISTINCT NULLIF(TRIM(internships.supervisor_name), '')) as total_supervisores"),
+                DB::raw('COUNT(internships.id) as total_estagiarios'),
+            ])
+            ->leftJoin('internships', function (JoinClause $join) use ($startDate, $endDate, $status) {
+                $join->on('courses.id', '=', 'internships.course_id')
+                    ->whereNull('internships.deleted_at')
+                    ->whereRaw("NULLIF(TRIM(internships.supervisor_name), '') IS NOT NULL");
+
+                $this->applyJoinInternshipFilters($join, $startDate, $endDate, $status);
+            });
+
+        if ($courseId !== null) {
+            $query->where('courses.id', $courseId);
+        }
+
+        return $query
+            ->groupBy('courses.id', 'courses.name')
+            ->orderBy('courses.name')
+            ->get();
+    }
+
+    /**
+     * Retorna a contagem de estagiários por professor orientador.
+     */
+    public function getAdvisorsMetrics(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        $query = Internship::query()
+            ->select([
+                'users.name as advisor_name',
+                DB::raw('COUNT(*) as total_estagiarios'),
+            ])
+            ->join('users', 'internships.advisor_id', '=', 'users.id')
+            ->whereNotNull('internships.advisor_id');
+
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, $status);
+
+        return $query
+            ->groupBy('users.id', 'users.name')
+            ->orderByDesc('total_estagiarios')
+            ->orderBy('users.name')
+            ->get();
+    }
+
+    // =========================================================================
+    // Painel Gerencial Completo
+    // =========================================================================
+
+    /**
+     * Retorna o tempo médio de tramitação (em dias, com precisão decimal) por mês para gráfico de linha.
+     */
+    public function getMonthlyProcessingTimes(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        $minStart = Carbon::parse(self::PROCESSING_START_DATE)->startOfDay();
+        $startCarbon = $this->parseStartDate($startDate);
+        $endCarbon = $this->parseEndDate($endDate);
+        $effectiveStart = $startCarbon && $startCarbon->gt($minStart) ? $startCarbon : $minStart;
+
+        $subquery = Activity::query()
+            ->select('subject_id', DB::raw('MIN(created_at) as released_at'))
+            ->where('subject_type', (new Internship)->getMorphClass())
+            ->where('log_name', 'internships')
+            ->where(function ($q) {
+                $q->whereRaw("attribute_changes->'attributes'->>'status' = ?", [InternshipStatus::RELEASED->value])
+                    ->orWhereRaw("attribute_changes->'attributes'->>'status' = ?", [InternshipStatus::IN_PROGRESS->value]);
+            })
+            ->groupBy('subject_id');
+
+        $query = Internship::query()
+            ->select([
+                DB::raw("TO_CHAR(internships.created_at, 'YYYY-MM') as month"),
+                DB::raw('ROUND(AVG(CAST(EXTRACT(EPOCH FROM (log_data.released_at - internships.created_at)) / 86400 AS numeric)), 1) as avg_days'),
                 DB::raw('COUNT(*) as total'),
-            ]);
+            ])
+            ->joinSub($subquery, 'log_data', function ($join) {
+                $join->on('internships.id', '=', 'log_data.subject_id');
+            })
+            ->where('internships.created_at', '>=', $effectiveStart);
 
-        if ($startDate) {
-            $query->where('created_at', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('created_at', '<=', $endDate);
+        if ($endCarbon) {
+            $query->where('internships.created_at', '<=', $endCarbon);
         }
 
-        $total = $query->count();
+        if ($courseId !== null) {
+            $query->where('internships.course_id', $courseId);
+        }
+
+        if ($status !== null && $status !== '') {
+            $query->where('internships.status', $status);
+        }
+
+        return $query
+            ->groupByRaw("TO_CHAR(internships.created_at, 'YYYY-MM')")
+            ->orderByRaw("TO_CHAR(internships.created_at, 'YYYY-MM')")
+            ->get();
+    }
+
+    /**
+     * Retorna a taxa de encaminhamento dentro/fora do prazo por curso.
+     */
+    public function getOnTimeForwardingByCourse(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+        ?Collection $processingTimes = null,
+    ): Collection {
+        $times = $processingTimes ?? $this->getProcessingTimes($startDate, $endDate, $courseId, $status);
+
+        $byCourse = [];
+        foreach ($times as $item) {
+            if (isset($item->document_type) && $item->document_type === 'Aditivo') {
+                continue; // Aditivos não entram no cálculo de atraso
+            }
+
+            $itemCourseId = $item->course_id ?? 0;
+            $courseName = $item->course_name ?? 'Sem Curso';
+
+            if (! isset($byCourse[$itemCourseId])) {
+                $byCourse[$itemCourseId] = ['course_name' => $courseName, 'on_time' => 0, 'late' => 0];
+            }
+
+            if ($this->isForwardedOnTime($item->released_at, $item->start_date)) {
+                $byCourse[$itemCourseId]['on_time']++;
+            } else {
+                $byCourse[$itemCourseId]['late']++;
+            }
+        }
+
+        return collect(array_values($byCourse))
+            ->sortBy('course_name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    /**
+     * Retorna métricas de conclusão dentro vs fora do prazo (concluído sem vs com aditivo).
+     *
+     * @return array{on_time: int, late: int, total: int, percent: float|int}
+     */
+    public function getCompletionOnTime(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): array {
+        if ($status !== null && $status !== '' && $status !== InternshipStatus::COMPLETED->value) {
+            return ['on_time' => 0, 'late' => 0, 'total' => 0, 'percent' => 0];
+        }
+
+        $hasAmendmentSql = 'EXISTS (SELECT 1 FROM internship_amendments WHERE internship_amendments.internship_id = internships.id AND internship_amendments.deleted_at IS NULL)';
+
+        $query = Internship::query()
+            ->where('internships.status', InternshipStatus::COMPLETED->value);
+
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, null);
+
+        $result = $query
+            ->selectRaw("COUNT(*) FILTER (WHERE NOT {$hasAmendmentSql}) as on_time")
+            ->selectRaw("COUNT(*) FILTER (WHERE {$hasAmendmentSql}) as late")
+            ->toBase()
+            ->first();
+
+        $onTime = (int) ($result->on_time ?? 0);
+        $late = (int) ($result->late ?? 0);
+        $total = $onTime + $late;
+
+        return [
+            'on_time' => $onTime,
+            'late' => $late,
+            'total' => $total,
+            'percent' => $total > 0 ? round(($onTime / $total) * 100, 1) : 0,
+        ];
+    }
+
+    /**
+     * Retorna o total de termos aditivos registrados (excluindo estágios soft-deleted).
+     */
+    public function getAmendmentsByReason(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        $query = InternshipAmendment::query()
+            ->join('internships', 'internships.id', '=', 'internship_amendments.internship_id')
+            ->whereNull('internships.deleted_at');
+
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, $status);
+
+        $total = (int) $query->count('internship_amendments.id');
+
+        if ($total === 0) {
+            return collect();
+        }
 
         return collect([['reason' => 'Aditivo de Prorrogação', 'total' => $total]]);
     }
 
     /**
-     * Retorna a distribuição de notas por faixas para histograma.
+     * Retorna a distribuição de notas (percentual) por faixas para histograma.
      */
-    public function getGradeDistribution(?string $startDate = null, ?string $endDate = null): Collection
-    {
+    public function getGradeDistribution(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
+        if ($status !== null && $status !== '' && $status !== InternshipStatus::COMPLETED->value) {
+            return collect();
+        }
+
+        $percentageSql = '(internships.evaluation_grade / internships.great_value) * 100';
+        $bucketSql = "CASE
+            WHEN {$percentageSql} >= 90 THEN '90-100%'
+            WHEN {$percentageSql} >= 80 THEN '80-89%'
+            WHEN {$percentageSql} >= 70 THEN '70-79%'
+            WHEN {$percentageSql} >= 60 THEN '60-69%'
+            ELSE '< 60%'
+        END";
+
         $query = Internship::query()
             ->select([
-                DB::raw("CASE
-                    WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 90 THEN '90-100%'
-                    WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 80 THEN '80-89%'
-                    WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 70 THEN '70-79%'
-                    WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 60 THEN '60-69%'
-                    ELSE '< 60%'
-                END as faixa"),
+                DB::raw("{$bucketSql} as faixa"),
                 DB::raw('COUNT(*) as total'),
             ])
-            ->whereNotNull('evaluation_grade')
-            ->where('status', InternshipStatus::COMPLETED->value); // Apenas estágios Concluídos
+            ->whereNotNull('internships.evaluation_grade')
+            ->where('internships.great_value', '>', 0)
+            ->where('internships.status', InternshipStatus::COMPLETED->value);
 
-        if ($startDate) {
-            $query->where('start_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('start_date', '<=', $endDate);
-        }
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, null);
 
         return $query
-            ->groupByRaw("CASE
-                WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 90 THEN '90-100%'
-                WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 80 THEN '80-89%'
-                WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 70 THEN '70-79%'
-                WHEN (evaluation_grade / NULLIF(great_value, 0)) * 100 >= 60 THEN '60-69%'
-                ELSE '< 60%'
-            END")
-            ->orderByRaw('MIN((evaluation_grade / NULLIF(great_value, 0)) * 100) DESC')
+            ->groupByRaw($bucketSql)
+            ->orderByRaw("MIN({$percentageSql}) DESC")
             ->get();
     }
 
     /**
-     * Retorna métricas globais de notas (sem agrupamento por curso).
+     * Retorna métricas globais de notas (percentual) de estágios concluídos.
+     *
+     * @return array{avg: float|null, min: float|null, max: float|null, total: int}
      */
-    public function getGlobalGradeMetrics(?string $startDate = null, ?string $endDate = null): array
-    {
+    public function getGlobalGradeMetrics(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): array {
+        if ($status !== null && $status !== '' && $status !== InternshipStatus::COMPLETED->value) {
+            return ['avg' => null, 'min' => null, 'max' => null, 'total' => 0];
+        }
+
+        $percentageSql = '(internships.evaluation_grade / internships.great_value) * 100';
+
         $query = Internship::query()
-            ->whereNotNull('evaluation_grade')
-            ->where('status', InternshipStatus::COMPLETED->value); // Apenas estágios Concluídos
+            ->whereNotNull('internships.evaluation_grade')
+            ->where('internships.great_value', '>', 0)
+            ->where('internships.status', InternshipStatus::COMPLETED->value);
 
-        if ($startDate) {
-            $query->where('start_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->where('start_date', '<=', $endDate);
-        }
+        $this->applyInternshipFilters($query, $startDate, $endDate, $courseId, null);
 
-        $grades = $query->get()->map(function ($internship) {
-            $greatValue = (float) $internship->great_value;
-            if ($greatValue > 0) {
-                return ((float) $internship->evaluation_grade / $greatValue) * 100;
-            }
+        $result = $query
+            ->selectRaw("ROUND(AVG({$percentageSql}), 2) as avg_grade")
+            ->selectRaw("ROUND(MIN({$percentageSql}), 2) as min_grade")
+            ->selectRaw("ROUND(MAX({$percentageSql}), 2) as max_grade")
+            ->selectRaw('COUNT(*) as total')
+            ->toBase()
+            ->first();
 
-            return 0.0;
-        });
+        $total = (int) ($result->total ?? 0);
 
-        if ($grades->isEmpty()) {
+        if ($total === 0) {
             return ['avg' => null, 'min' => null, 'max' => null, 'total' => 0];
         }
 
         return [
-            'avg' => round($grades->average(), 2),
-            'min' => round($grades->min(), 2),
-            'max' => round($grades->max(), 2),
-            'total' => $grades->count(),
+            'avg' => (float) $result->avg_grade,
+            'min' => (float) $result->min_grade,
+            'max' => (float) $result->max_grade,
+            'total' => $total,
         ];
     }
 
     /**
      * Retorna a contagem de concedentes e estagiários por curso.
      */
-    public function getGrantingCompaniesByCourse(?string $startDate = null, ?string $endDate = null): Collection
-    {
+    public function getGrantingCompaniesByCourse(
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $courseId = null,
+        ?string $status = null,
+    ): Collection {
         $query = Course::query()
             ->select([
                 'courses.id',
                 'courses.name as course_name',
-                DB::raw('COUNT(DISTINCT (internships.company_legal_identifier, internships.company_name)) as total_concedentes'),
+                DB::raw('COUNT(DISTINCT (internships.company_legal_identifier, internships.company_name)) FILTER (WHERE internships.id IS NOT NULL) as total_concedentes'),
                 DB::raw('COUNT(internships.id) as total_estagiarios'),
             ])
-            ->leftJoin('internships', function ($join) use ($startDate, $endDate) {
+            ->leftJoin('internships', function (JoinClause $join) use ($startDate, $endDate, $status) {
                 $join->on('courses.id', '=', 'internships.course_id')
                     ->whereNull('internships.deleted_at')
                     ->whereNotNull('internships.company_legal_identifier')
                     ->where('internships.company_legal_identifier', '!=', '');
 
-                if ($startDate) {
-                    $join->where('internships.start_date', '>=', $startDate);
-                }
-                if ($endDate) {
-                    $join->where('internships.start_date', '<=', $endDate);
-                }
-            })
-            ->groupBy('courses.id', 'courses.name')
-            ->orderBy('courses.name');
+                $this->applyJoinInternshipFilters($join, $startDate, $endDate, $status);
+            });
 
-        return $query->get();
+        if ($courseId !== null) {
+            $query->where('courses.id', $courseId);
+        }
+
+        return $query
+            ->groupBy('courses.id', 'courses.name')
+            ->orderBy('courses.name')
+            ->get();
+    }
+
+    /**
+     * Aplica filtros comuns de período (start_date), curso e situação em queries de estágio.
+     */
+    private function applyInternshipFilters(
+        Builder $query,
+        ?string $startDate,
+        ?string $endDate,
+        ?int $courseId,
+        ?string $status,
+    ): void {
+        if ($startDate) {
+            $query->where('internships.start_date', '>=', Carbon::parse($startDate)->toDateString());
+        }
+        if ($endDate) {
+            $query->where('internships.start_date', '<=', Carbon::parse($endDate)->toDateString());
+        }
+        if ($courseId !== null) {
+            $query->where('internships.course_id', $courseId);
+        }
+        if ($status !== null && $status !== '') {
+            $query->where('internships.status', $status);
+        }
+    }
+
+    /**
+     * Aplica filtros comuns de período (start_date) e situação em cláusulas LEFT JOIN de estágio.
+     */
+    private function applyJoinInternshipFilters(
+        JoinClause $join,
+        ?string $startDate,
+        ?string $endDate,
+        ?string $status,
+    ): void {
+        if ($startDate) {
+            $join->where('internships.start_date', '>=', Carbon::parse($startDate)->toDateString());
+        }
+        if ($endDate) {
+            $join->where('internships.start_date', '<=', Carbon::parse($endDate)->toDateString());
+        }
+        if ($status !== null && $status !== '') {
+            $join->where('internships.status', $status);
+        }
+    }
+
+    /**
+     * Compara se a liberação ocorreu até o dia de início do estágio (inclusive).
+     */
+    private function isForwardedOnTime(mixed $releasedAt, mixed $startDate): bool
+    {
+        if (! $releasedAt || ! $startDate) {
+            return false;
+        }
+
+        return Carbon::parse($releasedAt)->startOfDay()->lte(Carbon::parse($startDate)->startOfDay());
+    }
+
+    private function parseStartDate(?string $date): ?Carbon
+    {
+        return $date ? Carbon::parse($date)->startOfDay() : null;
+    }
+
+    private function parseEndDate(?string $date): ?Carbon
+    {
+        return $date ? Carbon::parse($date)->endOfDay() : null;
     }
 
     /**
