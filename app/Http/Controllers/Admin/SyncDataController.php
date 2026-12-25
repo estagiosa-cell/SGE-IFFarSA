@@ -17,6 +17,8 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Controlador para sincronização de dados de planilhas do Google.
@@ -40,41 +42,52 @@ class SyncDataController extends Controller
      * @param  Request  $request  A requisição HTTP.
      * @param  GoogleApiService  $googleService  Serviço para interagir com as APIs do Google.
      * @param  FuzzySearchService  $fuzzySearch  Serviço para busca por similaridade.
-     * @return RedirectResponse
      */
-    public function __invoke(Request $request, GoogleApiService $googleService, FuzzySearchService $fuzzySearch)
+    public function __invoke(Request $request, GoogleApiService $googleService, FuzzySearchService $fuzzySearch): RedirectResponse
     {
-        $this->authorize('viewAny', Internship::class);
+        $this->authorize('create', Internship::class);
 
-        $syncResult = [
-            'internships' => ['processed' => 0, 'errors' => [], 'warnings' => []],
-            'evaluations' => ['processed' => 0, 'errors' => [], 'warnings' => []],
-            'form' => 'disabled',
-        ];
+        $lock = Cache::lock('admin.sync.data', 120);
 
-        // Tenta sincronizar os dados de estágios.
-        try {
-            $syncResult['internships'] = $this->syncInternshipsData($googleService, $fuzzySearch);
-        } catch (\Exception $e) {
-            $syncResult['internships']['errors'][] = ['line' => null, 'student' => 'Sistema', 'reason' => $e->getMessage()];
+        if (! $lock->get()) {
+            return redirect()->route('admin.dashboard')
+                ->with('message', 'Já existe uma sincronização em andamento. Aguarde a conclusão antes de tentar novamente.')
+                ->with('messageType', 'warning');
         }
 
-        // Tenta sincronizar as avaliações de supervisores.
         try {
-            $syncResult['evaluations'] = $this->syncSupervisorEvaluations($googleService);
-        } catch (\Exception $e) {
-            $syncResult['evaluations']['errors'][] = ['line' => null, 'student' => 'Sistema', 'reason' => $e->getMessage()];
-        }
+            $syncResult = [
+                'internships' => ['processed' => 0, 'errors' => [], 'warnings' => []],
+                'evaluations' => ['processed' => 0, 'errors' => [], 'warnings' => []],
+                'form' => 'disabled',
+            ];
 
-        // Tenta sincronizar a lista de orientadores no formulário.
-        try {
-            $syncResult['form'] = $this->syncAdvisorsToForm($googleService);
-        } catch (\Exception $e) {
-            // Apenas registra falso se falhar a sincronização do form
-            $syncResult['form'] = 'error';
-        }
+            // Tenta sincronizar os dados de estágios.
+            try {
+                $syncResult['internships'] = $this->syncInternshipsData($googleService, $fuzzySearch);
+            } catch (\Exception $e) {
+                $syncResult['internships']['errors'][] = ['line' => null, 'student' => 'Sistema', 'reason' => $e->getMessage()];
+            }
 
-        return redirect()->route('admin.dashboard')->with('sync_result', $syncResult);
+            // Tenta sincronizar as avaliações de supervisores.
+            try {
+                $syncResult['evaluations'] = $this->syncSupervisorEvaluations($googleService);
+            } catch (\Exception $e) {
+                $syncResult['evaluations']['errors'][] = ['line' => null, 'student' => 'Sistema', 'reason' => $e->getMessage()];
+            }
+
+            // Tenta sincronizar a lista de orientadores no formulário.
+            try {
+                $syncResult['form'] = $this->syncAdvisorsToForm($googleService);
+            } catch (\Exception $e) {
+                // Apenas registra falso se falhar a sincronização do form
+                $syncResult['form'] = 'error';
+            }
+
+            return redirect()->route('admin.dashboard')->with('sync_result', $syncResult);
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
@@ -113,13 +126,10 @@ class SyncDataController extends Controller
 
         // Pré-carrega os dados de lookup antes do loop para evitar queries N+1.
         $allCourses = Course::with('internshipTypes')->get();
-        $allUsers = User::select(['id', 'name'])
-            ->whereNull('deactivated_at')
-            ->get();
         $allCompanies = Company::all()->groupBy('legal_identifier');
 
         $processedCount = 0;
-        $updateData = [];
+        $pendingInternships = [];
         $rowErrors = [];
         $rowWarnings = [];
 
@@ -333,7 +343,7 @@ class SyncDataController extends Controller
             $rgDataExpedicao = null;
             $dataInicioEstagio = null;
 
-            if ($row[12]) {
+            if (! empty($row[12])) {
                 try {
                     $dataNascimento = Carbon::createFromFormat('d/m/Y', $row[12])->startOfDay();
                 } catch (\Exception $e) {
@@ -343,7 +353,7 @@ class SyncDataController extends Controller
                 }
             }
 
-            if ($row[15]) {
+            if (! empty($row[15])) {
                 try {
                     $rgDataExpedicao = Carbon::createFromFormat('d/m/Y', $row[15])->startOfDay();
                 } catch (\Exception $e) {
@@ -353,7 +363,7 @@ class SyncDataController extends Controller
                 }
             }
 
-            if ($row[55]) {
+            if (! empty($row[55])) {
                 try {
                     $dataInicioEstagio = Carbon::createFromFormat('d/m/Y', $row[55])->startOfDay();
                 } catch (\Exception $e) {
@@ -430,12 +440,13 @@ class SyncDataController extends Controller
             // Formata valores monetários e booleanos.
             $valorBolsa = ($valorBolsa === '' || $valorBolsa === null) ? null : str_replace(',', '.', $valorBolsa);
             $valorAuxilioTransporte = ($valorAuxilioTransporte === '' || $valorAuxilioTransporte === null) ? null : str_replace(',', '.', $valorAuxilioTransporte);
-            $estagioRemunerado = strtolower($estagioRemunerado) === 'sim';
-            $maiorDe18 = strtolower($maiorDe18) === 'sim';
+            $estagioRemunerado = strtolower((string) $estagioRemunerado) === 'sim';
+            $maiorDe18 = strtolower((string) $maiorDe18) === 'sim';
 
-            try {
-                // Cria o registro de estágio no banco de dados.
-                Internship::create([
+            $pendingInternships[] = [
+                'row_number' => $rowNumber,
+                'student' => $nomeCompletoEstagiario ?: 'Desconhecido',
+                'attributes' => [
                     // Dados do estudante
                     'student_name' => $nomeCompletoEstagiario,
                     'student_email' => $emailEstagiario,
@@ -524,28 +535,55 @@ class SyncDataController extends Controller
                     // Chaves Estrangeiras
                     'advisor_id' => $orientador->id,
                     'course_id' => $curso->id,
-                ]);
-
-                $processedCount++;
-
-                // Adiciona a linha para o batchUpdate da planilha
-                $updateRange = "'Respostas ao formulário 1'!BJ".$rowNumber;
-                $updateData[] = new \Google_Service_Sheets_ValueRange([
-                    'range' => $updateRange,
-                    'values' => [[1]],
-                ]);
-            } catch (\Exception $e) {
-                $rowErrors[] = ['line' => $rowNumber, 'student' => $nomeCompletoEstagiario ?: 'Desconhecido', 'reason' => 'Falha ao salvar no banco: '.$e->getMessage()];
-            }
+                ],
+            ];
         }
 
-        // Executa todas as atualizações na planilha em uma única requisição (Batch Update)
-        if (! empty($updateData)) {
-            $batchUpdateRequest = new \Google_Service_Sheets_BatchUpdateValuesRequest([
-                'valueInputOption' => 'RAW',
-                'data' => $updateData,
-            ]);
-            $service->spreadsheets_values->batchUpdate($spreadsheetId, $batchUpdateRequest);
+        // Persiste os registros e atualiza a planilha de forma atômica:
+        // se o batchUpdate na planilha falhar, toda a transação no banco é revertida.
+        if (! empty($pendingInternships)) {
+            DB::transaction(function () use (
+                $pendingInternships,
+                $service,
+                $spreadsheetId,
+                &$processedCount,
+                &$rowErrors
+            ): void {
+                $updateData = [];
+
+                foreach ($pendingInternships as $item) {
+                    $rowNumber = $item['row_number'];
+
+                    try {
+                        // Savepoint por linha para que erro isolado não invalide a transação externa no PostgreSQL.
+                        DB::transaction(static function () use ($item): void {
+                            Internship::create($item['attributes']);
+                        });
+
+                        $processedCount++;
+
+                        $updateData[] = new \Google_Service_Sheets_ValueRange([
+                            'range' => "'Respostas ao formulário 1'!BJ".$rowNumber,
+                            'values' => [[1]],
+                        ]);
+                    } catch (\Exception $e) {
+                        $rowErrors[] = [
+                            'line' => $rowNumber,
+                            'student' => $item['student'],
+                            'reason' => 'Falha ao salvar no banco: '.$e->getMessage(),
+                        ];
+                    }
+                }
+
+                // Executa todas as atualizações na planilha em uma única requisição (Batch Update).
+                if (! empty($updateData)) {
+                    $batchUpdateRequest = new \Google_Service_Sheets_BatchUpdateValuesRequest([
+                        'valueInputOption' => 'RAW',
+                        'data' => $updateData,
+                    ]);
+                    $service->spreadsheets_values->batchUpdate($spreadsheetId, $batchUpdateRequest);
+                }
+            });
         }
 
         return ['processed' => $processedCount, 'errors' => $rowErrors, 'warnings' => $rowWarnings];
@@ -584,8 +622,7 @@ class SyncDataController extends Controller
         }
 
         $processedCount = 0;
-        $updateData = [];
-        $evaluationsToInsert = [];
+        $pendingEvaluations = [];
         $rowErrors = [];
         $rowWarnings = [];
 
@@ -630,9 +667,10 @@ class SyncDataController extends Controller
 
             $rowNumber = $index + 2;
 
-            try {
-                // Cria o registro individualmente para tratar falhas por linha
-                SupervisorEvaluation::create([
+            $pendingEvaluations[] = [
+                'row_number' => $rowNumber,
+                'student' => $studentName ?: 'Desconhecido',
+                'attributes' => [
                     'supervisor_email' => $supervisorEmail,
                     'student_name' => $studentName,
                     'supervisor_name' => $supervisorName,
@@ -656,28 +694,53 @@ class SyncDataController extends Controller
                     'suggestions_to_institution' => $suggestionsToInstitution,
                     'performance_issues' => $performanceIssues,
                     'other_observations' => $otherObservations,
-                ]);
-
-                // Adiciona a linha para o batchUpdate da planilha se a inserção for bem sucedida
-                $updateRange = "'Respostas ao formulário 1'!Z{$rowNumber}";
-                $updateData[] = new \Google_Service_Sheets_ValueRange([
-                    'range' => $updateRange,
-                    'values' => [[1]],
-                ]);
-
-                $processedCount++;
-            } catch (\Exception $e) {
-                $rowErrors[] = ['line' => $rowNumber, 'student' => $studentName ?: 'Desconhecido', 'reason' => 'Falha ao salvar no banco: '.$e->getMessage()];
-            }
+                ],
+            ];
         }
 
-        // Executa todas as atualizações na planilha em uma única requisição (Batch Update)
-        if (! empty($updateData)) {
-            $batchUpdateRequest = new \Google_Service_Sheets_BatchUpdateValuesRequest([
-                'valueInputOption' => 'RAW',
-                'data' => $updateData,
-            ]);
-            $service->spreadsheets_values->batchUpdate($spreadsheetId, $batchUpdateRequest);
+        // Persiste as avaliações e atualiza a planilha de forma atômica.
+        if (! empty($pendingEvaluations)) {
+            DB::transaction(function () use (
+                $pendingEvaluations,
+                $service,
+                $spreadsheetId,
+                &$processedCount,
+                &$rowErrors
+            ): void {
+                $updateData = [];
+
+                foreach ($pendingEvaluations as $item) {
+                    $rowNumber = $item['row_number'];
+
+                    try {
+                        DB::transaction(static function () use ($item): void {
+                            SupervisorEvaluation::create($item['attributes']);
+                        });
+
+                        $updateData[] = new \Google_Service_Sheets_ValueRange([
+                            'range' => "'Respostas ao formulário 1'!Z{$rowNumber}",
+                            'values' => [[1]],
+                        ]);
+
+                        $processedCount++;
+                    } catch (\Exception $e) {
+                        $rowErrors[] = [
+                            'line' => $rowNumber,
+                            'student' => $item['student'],
+                            'reason' => 'Falha ao salvar no banco: '.$e->getMessage(),
+                        ];
+                    }
+                }
+
+                // Executa todas as atualizações na planilha em uma única requisição (Batch Update)
+                if (! empty($updateData)) {
+                    $batchUpdateRequest = new \Google_Service_Sheets_BatchUpdateValuesRequest([
+                        'valueInputOption' => 'RAW',
+                        'data' => $updateData,
+                    ]);
+                    $service->spreadsheets_values->batchUpdate($spreadsheetId, $batchUpdateRequest);
+                }
+            });
         }
 
         return ['processed' => $processedCount, 'errors' => $rowErrors, 'warnings' => $rowWarnings];

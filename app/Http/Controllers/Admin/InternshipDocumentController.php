@@ -22,10 +22,10 @@ class InternshipDocumentController extends Controller
      * Manipula a requisição para gerar um documento de estágio.
      *
      * @param  GenerateInternshipDocumentRequest  $request  A requisição HTTP validada.
-     * @param  int  $internshipId  O ID do estágio para o qual o documento será gerado.
-     * @return RedirectResponse
+     * @param  int|string  $internshipId  O ID do estágio para o qual o documento será gerado.
+     * @param  GoogleApiService  $googleService  Serviço para interagir com as APIs do Google.
      */
-    public function __invoke(GenerateInternshipDocumentRequest $request, $internshipId)
+    public function __invoke(GenerateInternshipDocumentRequest $request, int|string $internshipId, GoogleApiService $googleService): RedirectResponse
     {
         // Encontra o estágio ou falha, carregando relacionamentos necessários.
         $internship = Internship::with(['advisor', 'course'])->findOrFail($internshipId);
@@ -73,8 +73,7 @@ class InternshipDocumentController extends Controller
                 throw new \Exception('ID do template do Termo de Compromisso não configurado no .env');
             }
 
-            // Inicializa os serviços da API do Google.
-            $googleService = new GoogleApiService;
+            // Inicializa os serviços da API do Google via injeção de dependência.
             $client = $googleService->getClient();
 
             $driveService = new \Google_Service_Drive($client);

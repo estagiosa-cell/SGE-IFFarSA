@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -200,59 +201,64 @@ class CompanyController extends Controller
 
             $imported = 0;
             $errors = [];
-            $batch = [];
 
             // Lê o arquivo CSV linha a linha em vez de carregar tudo na memória
             $handle = fopen($path, 'r');
 
-            // Pula a primeira linha (cabeçalho)
-            if ($handle !== false) {
-                fgetcsv($handle);
+            if ($handle === false) {
+                throw new \RuntimeException('Não foi possível abrir o arquivo CSV.');
             }
 
-            $lineNumber = 1; // Começa a contagem após o cabeçalho (que foi lido acima)
-
-            while (($row = fgetcsv($handle)) !== false) {
-                $lineNumber++;
-
-                // Pula linhas que estejam completamente vazias no CSV.
-                if (empty(array_filter($row))) {
-                    continue;
-                }
-
-                // Mapeia os dados da linha do CSV para os atributos do modelo Company.
-                $companyData = $this->mapCsvToCompanyData($row);
-
-                // Valida os dados mapeados para garantir a integridade.
-                $validation = $this->validateCompanyData($companyData, $lineNumber);
-
-                if (! empty($validation['errors'])) {
-                    $errors = array_merge($errors, $validation['errors']);
-
-                    continue; // Pula para a próxima linha se houver erros.
-                }
-
-                // Adiciona a linha válida ao batch, com timestamps.
-                $batch[] = $companyData + [
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-
-                // Insere em banco a cada 100 registros para não estourar memória.
-                if (count($batch) >= 100) {
-                    Company::insert($batch);
-                    $imported += count($batch);
+            try {
+                DB::transaction(function () use ($handle, &$imported, &$errors) {
                     $batch = [];
-                }
-            }
 
-            // Insere qualquer registro remanescente que não alcançou 100.
-            if (! empty($batch)) {
-                Company::insert($batch);
-                $imported += count($batch);
-            }
+                    // Pula a primeira linha (cabeçalho)
+                    fgetcsv($handle);
 
-            if ($handle !== false) {
+                    $lineNumber = 1; // Começa a contagem após o cabeçalho (que foi lido acima)
+
+                    while (($row = fgetcsv($handle)) !== false) {
+                        $lineNumber++;
+
+                        // Pula linhas que estejam completamente vazias no CSV.
+                        if (empty(array_filter($row))) {
+                            continue;
+                        }
+
+                        // Mapeia os dados da linha do CSV para os atributos do modelo Company.
+                        $companyData = $this->mapCsvToCompanyData($row);
+
+                        // Valida os dados mapeados para garantir a integridade.
+                        $validation = $this->validateCompanyData($companyData, $lineNumber);
+
+                        if (! empty($validation['errors'])) {
+                            $errors = array_merge($errors, $validation['errors']);
+
+                            continue; // Pula para a próxima linha se houver erros.
+                        }
+
+                        // Adiciona a linha válida ao batch, com timestamps.
+                        $batch[] = $companyData + [
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+
+                        // Insere em banco a cada 100 registros para não estourar memória.
+                        if (count($batch) >= 100) {
+                            Company::insert($batch);
+                            $imported += count($batch);
+                            $batch = [];
+                        }
+                    }
+
+                    // Insere qualquer registro remanescente que não alcançou 100.
+                    if (! empty($batch)) {
+                        Company::insert($batch);
+                        $imported += count($batch);
+                    }
+                });
+            } finally {
                 fclose($handle);
             }
 
